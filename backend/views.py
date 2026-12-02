@@ -25,7 +25,6 @@ AI_PRODUCT_CATALOG = {
     10: {"name": "Screwdriver, Tape & AA Cells", "category": "Hardware", "unit": "Home Repair Kit", "price": 195},
 }
 
-
 def home(request):
     return render(request, 'index.html')
 

@@ -4151,6 +4151,7 @@
             try {
                 const response = await fetch("/api/checkout/", {
                     method: "POST",
+                    credentials: "same-origin",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         customer_name: name,
@@ -4162,7 +4163,13 @@
                         items: entries.map(([id, quantity]) => ({ id: Number(id), quantity }))
                     })
                 });
-                const result = await response.json();
+                const responseText = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (parseError) {
+                    throw new Error("Server returned an invalid response.");
+                }
                 if (!response.ok || result.status !== "success") {
                     throw new Error(result.message || "Order could not be placed");
                 }
@@ -4211,6 +4218,8 @@
                 }, 1000);
 
                 activeCoupon = null;
+                document.getElementById("coupon-input").value = "";
+                document.getElementById("coupon-status").textContent = "";
                 Object.keys(cart).forEach(k => delete cart[k]);
                 updateCartUI();
                 renderProducts();
