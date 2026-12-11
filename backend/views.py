@@ -1,16 +1,20 @@
 import json
 import hashlib
+import hmac
+import base64
 import os
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
+from uuid import uuid4
 from django.shortcuts import render
 from django.http import JsonResponse
 from django.core.cache import cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from db import products_collection, orders_collection
+from store.db import products_collection, orders_collection, users_collection
+from store.views import verify_order_location_token
 
 AI_PRODUCT_CATALOG = {
     1: {"name": "Basmati Rice & Chakki Atta Pack", "category": "Groceries", "unit": "2 kg + 5 kg", "price": 345},
@@ -298,11 +302,153 @@ def manage_cart(request):
             return JsonResponse({"status": "error", "message": str(e)}, status=400)
 
 
+def _calculate_checkout(data):
+    cart_items = data.get('items')
+    if not isinstance(cart_items, list) or not cart_items:
+        return None, "Aapka cart khali hai!", 400
+    if len(cart_items) > 30:
+        return None, "Cart me bahut zyada items hain.", 400
+
+    subtotal = 0
+    for raw_item in cart_items:
+        if not isinstance(raw_item, dict):
+            return None, "Invalid cart item.", 400
+        product_id = raw_item.get('id')
+        quantity = raw_item.get('quantity')
+        if (
+            not isinstance(product_id, int)
+            or isinstance(product_id, bool)
+            or not isinstance(quantity, int)
+            or isinstance(quantity, bool)
+            or not 1 <= quantity <= 99
+        ):
+            return None, "Invalid cart item.", 400
+        product = AI_PRODUCT_CATALOG.get(product_id)
+        if not product:
+            return None, "Unknown product.", 400
+        subtotal += product["price"] * quantity
+
+    coupon = str(data.get('coupon') or '').strip().upper()
+    discount = 50 if coupon == "MIN50" and subtotal >= 250 else round(subtotal * 0.10) if coupon == "FREE10" else 0
+    discounted_subtotal = max(0, subtotal - discount)
+    speed = data.get('delivery_speed', 30)
+    if speed not in (10, 30):
+        speed = 30
+    free_limit = 299 if speed == 10 else 199
+    base_fee = 15 if speed == 10 else 25
+    delivery_fee = 0 if discounted_subtotal >= free_limit else base_fee
+    return {
+        "subtotal": subtotal,
+        "discount": discount,
+        "delivery_fee": delivery_fee,
+        "grand_total": discounted_subtotal + delivery_fee,
+    }, None, 200
+
+
+@csrf_exempt
+@require_POST
+def create_payment_order(request):
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"status": "error", "message": "Invalid JSON request."}, status=400)
+
+    totals, error, status_code = _calculate_checkout(data)
+    if error:
+        return JsonResponse({"status": "error", "message": error}, status=status_code)
+
+    key_id = os.getenv("RAZORPAY_KEY_ID")
+    key_secret = os.getenv("RAZORPAY_KEY_SECRET")
+    if not key_id or not key_secret:
+        return JsonResponse({
+            "status": "error",
+            "message": "Online payment is not configured. Please use Cash on Delivery.",
+        }, status=503)
+
+    payload = json.dumps({
+        "amount": totals["grand_total"] * 100,
+        "currency": "INR",
+        "receipt": f"MP-{uuid4().hex[:12]}",
+    }).encode("utf-8")
+    credentials = base64.b64encode(f"{key_id}:{key_secret}".encode("utf-8")).decode("ascii")
+    gateway_request = urllib.request.Request(
+        "https://api.razorpay.com/v1/orders",
+        data=payload,
+        headers={
+            "Authorization": f"Basic {credentials}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(gateway_request, timeout=20) as response:
+            gateway_order = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        return JsonResponse({"status": "error", "message": "Payment gateway rejected the request."}, status=502)
+    except (urllib.error.URLError, TimeoutError):
+        return JsonResponse({"status": "error", "message": "Could not connect to the payment gateway."}, status=502)
+
+    request.session["pending_payment"] = {
+        "order_id": gateway_order["id"],
+        "amount": totals["grand_total"] * 100,
+    }
+    request.session.modified = True
+    return JsonResponse({
+        "status": "success",
+        "key_id": key_id,
+        "order_id": gateway_order["id"],
+        "amount": totals["grand_total"] * 100,
+        "currency": "INR",
+    })
+
+
+@csrf_exempt
+@require_POST
+def verify_payment(request):
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"status": "error", "message": "Invalid JSON request."}, status=400)
+
+    key_secret = os.getenv("RAZORPAY_KEY_SECRET")
+    razorpay_order_id = str(data.get("razorpay_order_id") or "").strip()
+    razorpay_payment_id = str(data.get("razorpay_payment_id") or "").strip()
+    razorpay_signature = str(data.get("razorpay_signature") or "").strip()
+    if not key_secret or not razorpay_order_id or not razorpay_payment_id or not razorpay_signature:
+        return JsonResponse({"status": "error", "message": "Payment verification details are missing."}, status=400)
+    pending_payment = request.session.get("pending_payment")
+    if (
+        not isinstance(pending_payment, dict)
+        or pending_payment.get("order_id") != razorpay_order_id
+    ):
+        return JsonResponse({"status": "error", "message": "Payment order does not match this checkout."}, status=400)
+
+    expected = hmac.new(
+        key_secret.encode("utf-8"),
+        f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, razorpay_signature):
+        return JsonResponse({"status": "error", "message": "Payment verification failed."}, status=400)
+
+    request.session["verified_payment"] = {
+        "order_id": razorpay_order_id,
+        "payment_id": razorpay_payment_id,
+    }
+    request.session.pop("pending_payment", None)
+    request.session.modified = True
+    return JsonResponse({"status": "success", "payment_id": razorpay_payment_id})
+
+
 @csrf_exempt
 def checkout_order(request):
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
+            valid_location, location_data = verify_order_location_token(data.get('location_token'))
+            if not valid_location:
+                return JsonResponse({"status": "error", "message": location_data}, status=400)
+
             cart_items = data.get('items')
             if not isinstance(cart_items, list) or not cart_items:
                 return JsonResponse(
@@ -363,15 +509,37 @@ def checkout_order(request):
             base_fee = 15 if speed == 10 else 25
             delivery_fee = 0 if discounted_subtotal >= free_limit else base_fee
             grand_total = discounted_subtotal + delivery_fee
-            payment_method = str(data.get('payment_method', 'Cash on Delivery (COD'))[:100]
+            payment_method = str(data.get('payment_method', 'Cash on Delivery (COD)')).strip()[:100]
+            if not payment_method:
+                payment_method = 'Cash on Delivery (COD)'
+            is_cod = payment_method.upper().startswith("CASH")
+            payment_reference = str(data.get('payment_reference') or '').strip()
+            if not is_cod:
+                verified_payment = request.session.get('verified_payment')
+                if not isinstance(verified_payment, dict) or not verified_payment.get('payment_id'):
+                    return JsonResponse(
+                        {"status": "error", "message": "Online payment verify nahi hua. Kripya dobara payment karein."},
+                        status=402,
+                    )
+                payment_reference = verified_payment["payment_id"]
 
             order_doc = {
-                "order_id": f"MP-{int(datetime.now().timestamp())}",
+                "order_id": f"MP-{datetime.now().strftime('%Y%m%d')}-{uuid4().hex[:8].upper()}",
                 "brand": "Min-cart",
                 "customer_name": customer_name,
                 "phone": phone,
                 "address": address,
                 "payment_method": payment_method,
+                "payment_status": "Paid" if not is_cod else "Pending (COD)",
+                "payment_reference": payment_reference,
+                "delivery_location": {
+                    "area": location_data.get("area"),
+                    "pincode": location_data.get("pincode"),
+                    "distance_km": location_data.get("distance"),
+                    "eta": location_data.get("eta"),
+                    "lat": location_data.get("lat"),
+                    "lng": location_data.get("lng"),
+                },
                 "items": items,
                 "subtotal": subtotal,
                 "discount": discount,
@@ -383,8 +551,15 @@ def checkout_order(request):
             }
 
             orders_collection.insert_one(order_doc)
+            users_collection.update_one(
+                {"phone": phone},
+                {"$set": {"name": customer_name, "house_address": address}},
+                upsert=True,
+            )
 
             request.session['cart'] = {}
+            if not is_cod:
+                request.session.pop('verified_payment', None)
             request.session.modified = True
 
             return JsonResponse({

@@ -1,10 +1,14 @@
 import os
 from copy import deepcopy
+from pathlib import Path
 from uuid import uuid4
 
+from dotenv import load_dotenv
 from pymongo import MongoClient
 
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 MONGO_URI = os.getenv("MONGO_URI")
+MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "min_card_db")
 
 
 class _MemoryInsertOneResult:
@@ -20,6 +24,51 @@ class _MemoryInsertManyResult:
 class _MemoryCollection:
     def __init__(self):
         self._documents = []
+
+    def find_one(self, query=None, projection=None):
+        query = query or {}
+        for document in self._documents:
+            if all(document.get(key) == value for key, value in query.items()):
+                return deepcopy(document)
+        return None
+
+    def delete_one(self, query):
+        for index, document in enumerate(self._documents):
+            if all(document.get(key) == value for key, value in query.items()):
+                del self._documents[index]
+                return type("_MemoryDeleteResult", (), {"deleted_count": 1})()
+        return type("_MemoryDeleteResult", (), {"deleted_count": 0})()
+
+    def update_one(self, query, update, upsert=False):
+        for index, document in enumerate(self._documents):
+            if all(document.get(key) == value for key, value in query.items()):
+                set_values = update.get("$set", {})
+                inc_values = update.get("$inc", {})
+                push_values = update.get("$push", {})
+                for key, value in set_values.items():
+                    document[key] = deepcopy(value)
+                for key, value in inc_values.items():
+                    document[key] = document.get(key, 0) + value
+                for key, value in push_values.items():
+                    document.setdefault(key, []).append(deepcopy(value))
+                self._documents[index] = document
+                return type("_MemoryUpdateResult", (), {"matched_count": 1, "modified_count": 1})()
+        if upsert:
+            document = deepcopy(query)
+            for key, value in update.get("$set", {}).items():
+                document[key] = deepcopy(value)
+            for key, value in update.get("$inc", {}).items():
+                document[key] = document.get(key, 0) + value
+            for key, value in update.get("$push", {}).items():
+                document.setdefault(key, []).append(deepcopy(value))
+            document.setdefault("_id", uuid4().hex)
+            self._documents.append(document)
+            return type(
+                "_MemoryUpdateResult",
+                (),
+                {"matched_count": 0, "modified_count": 0, "upserted_id": document["_id"]},
+            )()
+        return type("_MemoryUpdateResult", (), {"matched_count": 0, "modified_count": 0})()
 
     def find(self, query=None, projection=None):
         query = query or {}
@@ -78,6 +127,7 @@ class _MemoryCollection:
 
 client = None
 db = None
+mongo_connected = False
 products_collection = _MemoryCollection()
 orders_collection = _MemoryCollection()
 users_collection = _MemoryCollection()
@@ -90,7 +140,8 @@ try:
 
     client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
     client.admin.command("ping")
-    db = client["min_card_db"]
+    db = client[MONGO_DB_NAME]
+    mongo_connected = True
     products_collection = db["products"]
     orders_collection = db["orders"]
     users_collection = db["users"]
@@ -104,8 +155,13 @@ except Exception as e:
         client.close()
         client = None
     db = None
+    mongo_connected = False
     products_collection = _MemoryCollection()
     orders_collection = _MemoryCollection()
     users_collection = _MemoryCollection()
     shops_collection = _MemoryCollection()
     delivery_collection = _MemoryCollection()
+
+products_col = products_collection
+orders_col = orders_collection
+users_col = users_collection

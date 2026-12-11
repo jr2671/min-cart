@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>min-card Owner Admin</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17211a;
+      background: #f4f6f8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .login-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+    .login-card { width: 100%; max-width: 390px; padding: 28px; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px #00000014; }
+    .login-card h1 { margin-top: 0; font-size: 24px; }
+    .muted { color: #667085; }
+    .topbar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px max(16px, calc((100% - 1100px) / 2)); color: #fff; background: #111827; }
+    .top-actions, .tabs, .row-actions { display: flex; align-items: center; gap: 8px; }
+    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card, .card { padding: 16px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+    .stat-card h2 { margin: 0 0 6px; color: #667085; font-size: 13px; font-weight: 650; }
+    .stat-card p { margin: 0; color: #111827; font-size: 23px; font-weight: 800; }
+    .tabs { margin-bottom: 18px; }
+    .tab-btn, .btn { padding: 9px 14px; border: 0; border-radius: 8px; font-weight: 700; }
+    .tab-btn { color: #374151; background: #e5e7eb; }
+    .tab-btn.active, .btn-green { color: #fff; background: #0c831f; }
+    .btn-red { color: #fff; background: #dc2626; }
+    .btn-dark { color: #fff; background: #1f2937; }
+    .btn:disabled { cursor: wait; opacity: .6; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin: 12px 0; }
+    input, select { min-width: 0; padding: 9px 11px; border: 1px solid #cfd4dc; border-radius: 8px; background: #fff; }
+    input:focus, select:focus, button:focus-visible { outline: 3px solid #86efac; outline-offset: 1px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { padding: 11px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+    th { background: #f9fafb; }
+    .row-actions input { width: 82px; }
+    .order-card { margin-bottom: 13px; }
+    .order-head, .order-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .order-head { margin-bottom: 9px; }
+    .order-controls { justify-content: flex-start; border-top: 1px solid #eee; padding-top: 11px; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .badge-green { color: #166534; background: #dcfce7; }
+    .badge-yellow { color: #854d0e; background: #fef9c3; }
+    .order-items, .order-location { margin: 7px 0; font-size: 14px; }
+    .order-location { color: #4b5563; }
+    .error { color: #b42318; }
+    .notice { margin: 8px 0 0; min-height: 1.25em; font-size: 13px; }
+    .hidden { display: none !important; }
+    @media (max-width: 560px) {
+      .topbar { align-items: flex-start; }
+      .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+      .topbar strong { max-width: 55%; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="loginSection" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <h1>🔐 min-card Admin</h1>
+      <p class="muted">Owner dashboard unlock karne ke liye admin password dalein.</p>
+      <label for="adminPassInput">Admin password</label>
+      <input id="adminPassInput" type="password" autocomplete="current-password" required style="width:100%; margin:8px 0 12px">
+      <button class="btn btn-green" type="submit" style="width:100%">Unlock Dashboard</button>
+      <p id="loginError" class="notice error" role="alert"></p>
+    </form>
+  </main>
+
+  <section id="dashboardSection" class="hidden">
+    <header class="topbar">
+      <strong>⚡ min-card Control Dashboard</strong>
+      <div class="top-actions">
+        <button class="btn btn-green" type="button" data-action="refresh">Refresh</button>
+        <button class="btn btn-red" type="button" data-action="logout">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="stats-grid" aria-label="Store summary">
+        <article class="stat-card"><h2>Total Orders</h2><p id="statTotalOrders">0</p></article>
+        <article class="stat-card"><h2>Active / Pending</h2><p id="statActiveOrders">0</p></article>
+        <article class="stat-card"><h2>Total Sales</h2><p id="statRevenue">₹0</p></article>
+        <article class="stat-card"><h2>Total Products</h2><p id="statProducts">0</p></article>
+      </section>
+
+      <nav class="tabs" aria-label="Admin sections">
+        <button class="tab-btn active" type="button" data-tab="orders">📦 Live Orders</button>
+        <button class="tab-btn" type="button" data-tab="products">🛒 Products &amp; Stock</button>
+      </nav>
+
+      <section id="ordersTab">
+        <p id="ordersMessage" class="muted" role="status">Orders load ho rahe hain...</p>
+        <div id="adminOrdersList"></div>
+      </section>
+
+      <section id="productsTab" class="hidden">
+        <form id="productForm" class="card">
+          <h2 style="margin-top:0">➕ Naya Product Add Karein</h2>
+          <div class="form-grid">
+            <input id="prodName" type="text" placeholder="Product Name (English) *" aria-label="Product name in English" required>
+            <input id="prodHindi" type="text" placeholder="Hindi Name (e.g. आलू / पेन)" aria-label="Product name in Hindi">
+            <select id="prodCategory" aria-label="Product category">
+              <option value="Groceries">Groceries</option>
+              <option value="Dairy">Dairy</option>
+              <option value="Snacks & Fast Food">Snacks &amp; Fast Food</option>
+              <option value="Stationery">Stationery</option>
+              <option value="Hardware">Hardware</option>
+            </select>
+            <input id="prodPrice" type="number" min="0.01" step="0.01" placeholder="Selling Price (₹) *" aria-label="Selling price" required>
+            <input id="prodMrp" type="number" min="0" step="0.01" placeholder="MRP (₹)" aria-label="Maximum retail price">
+            <input id="prodStock" type="number" min="0" step="1" placeholder="Stock Qty *" aria-label="Stock quantity" required>
+            <input id="prodImg" type="url" placeholder="Image URL (https://...)" aria-label="Product image URL">
+          </div>
+          <button class="btn btn-green" type="submit">Save Product</button>
+          <p id="productFormMessage" class="notice" role="status"></p>
+        </form>
+
+        <p id="productsMessage" class="muted" role="status">Products load ho rahe hain...</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th>Category</th><th>Price (₹)</th><th>Stock</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="adminProductsTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <script>
+    const ADMIN_TOKEN_KEY = "minpoint_admin_token";
+    const ORDER_STATUSES = ["Order Placed", "Packed", "Out for Delivery", "Delivered", "Cancelled"];
+    const loginSection = document.getElementById("loginSection");
+    const dashboardSection = document.getElementById("dashboardSection");
+
+    function escapeHTML(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[character]));
+    }
+
+    function authHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${sessionStorage.getItem(ADMIN_TOKEN_KEY) || ""}`
+      };
+    }
+
+    function formatCurrency(value) {
+      const amount = Number(value);
+      return `₹${(Number.isFinite(amount) ? amount : 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
+
+    function normalizeOrderStatus(order) {
+      const status = String(order.order_status || order.status || "Order Placed");
+      if (status === "PLACED" || status === "CONFIRMED" || status.startsWith("Order Placed")) {
+        return "Order Placed";
+      }
+      return ORDER_STATUSES.includes(status) ? status : "Order Placed";
+    }
+
+    function apiUrl(path) {
+      const baseUrl = window.location.port === "8000" ? "" : "http://127.0.0.1:8000";
+      return `${baseUrl}${path}`;
+    }
+
+    async function apiRequest(url, options = {}) {
+      const response = await fetch(apiUrl(url), {
+        ...options,
+        headers: { ...authHeaders(), ...(options.headers || {}) }
+      });
+      const text = await response.text();
+      let data = {};
+      if (text.trim()) {
+        try {
+          data = JSON.parse(text);
+        } catch (_error) {
+          if (response.status === 401) {
+            logoutAdmin();
+            throw new Error("Session expire ho gaya. Dobara login karein.");
+          }
+          throw new Error(`Backend ne valid JSON response nahi diya (HTTP ${response.status}).`);
+        }
+      } else if (response.ok) {
+        throw new Error("Backend ne empty response bheja.");
+      }
+
+      if (response.status === 401) {
+        logoutAdmin();
+        throw new Error(data.message || "Session expire ho gaya. Dobara login karein.");
+      }
+      if (!response.ok) {
+        throw new Error(data.message || data.error || "Request complete nahi ho payi.");
+      }
+      if (data === null || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Backend ne invalid JSON response bheja.");
+      }
+      return data;
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      dashboardSection.classList.add("hidden");
+      loginSection.classList.remove("hidden");
+      document.getElementById("adminPassInput").focus();
+    }
+
+    async function showDashboard() {
+      loginSection.classList.add("hidden");
+      dashboardSection.classList.remove("hidden");
+      await refreshAllData();
+    }
+
+    async function refreshAllData() {
+      await Promise.all([loadAdminOrders(), loadAdminProducts()]);
+    }
+
+    async function loginAdmin(event) {
+      event.preventDefault();
+      const error = document.getElementById("loginError");
+      const passwordInput = document.getElementById("adminPassInput");
+      error.textContent = "";
+      try {
+        const data = await apiRequest("/api/admin/login/", {
+          method: "POST",
+          body: JSON.stringify({ password: passwordInput.value })
+        });
+        if (!data.success || !data.token) {
+          throw new Error(data.message || "Login failed.");
+        }
+        sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+        passwordInput.value = "";
+        await showDashboard();
+      } catch (errorValue) {
+        error.textContent = errorValue.message || "Django server se connect nahi ho paya.";
+      }
+    }
+
+    function switchTab(tab) {
+      const showOrders = tab === "orders";
+      document.getElementById("ordersTab").classList.toggle("hidden", !showOrders);
+      document.getElementById("productsTab").classList.toggle("hidden", showOrders);
+      document.querySelectorAll(".tab-btn").forEach(button => {
+        button.classList.toggle("active", button.dataset.tab === tab);
+      });
+    }
+
+    function mapLink(location) {
+      const lat = Number(location.lat);
+      const lng = Number(location.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return "";
+      }
+      const url = `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+      const distance = location.distance_km == null ? "?" : escapeHTML(location.distance_km);
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer">📍 Open Google Map (${distance} km)</a>`;
+    }
+
+    function renderOrder(order) {
+      const id = String(order.order_id || "");
+      const status = normalizeOrderStatus(order);
+      const paymentStatus = String(order.payment_status || "Pending");
+      const isPaid = paymentStatus.toLowerCase() === "paid";
+      const location = order.delivery_location || {};
+      const name = order.customer_name || "Customer";
+      const phone = order.phone || order.customer_phone || "";
+      const address = order.house_address || order.address || "";
+      const amount = order.total_amount == null
+        ? (order.grand_total == null ? order.payable_amount : order.grand_total)
+        : order.total_amount;
+      const items = (Array.isArray(order.items) ? order.items : []).map(item =>
+        `${escapeHTML(item.name || "Item")} × ${escapeHTML(item.qty == null ? (item.quantity || 1) : item.qty)}`
+      ).join(", ");
+      const options = ORDER_STATUSES.map(value =>
+        `<option value="${escapeHTML(value)}" ${status === value ? "selected" : ""}>${escapeHTML(value)}</option>`
+      ).join("");
+
+      return `
+        <article class="card order-card" data-order-id="${escapeHTML(id)}">
+          <div class="order-head">
+            <div><strong>${escapeHTML(id)}</strong> · ${escapeHTML(name)}${phone ? ` · <a href="tel:${escapeHTML(phone)}">${escapeHTML(phone)}</a>` : ""}</div>
+            <div>
+              <span class="badge ${isPaid ? "badge-green" : "badge-yellow"}">${escapeHTML(order.payment_method || "")} · ${escapeHTML(paymentStatus)}</span>
+              <strong>${formatCurrency(amount)}</strong>
+            </div>
+          </div>
+          <p class="order-items"><strong>Items:</strong> ${items || "—"}</p>
+          <p class="order-location">🏠 ${escapeHTML(address)} ${escapeHTML(location.area || "")} ${escapeHTML(location.pincode || "")} · ${mapLink(location)}</p>
+          <div class="order-controls">
+            <label>Order Status:
+              <select class="order-status">${options}</select>
+            </label>
+            <button class="btn btn-dark" type="button" data-action="update-order">Update Status</button>
+            ${isPaid ? "" : '<button class="btn btn-green" type="button" data-action="mark-paid">✅ Mark Payment Paid</button>'}
+            <span class="muted">${escapeHTML(order.created_at || "")}</span>
+          </div>
+        </article>`;
+    }
+
+    async function loadAdminOrders() {
+      const message = document.getElementById("ordersMessage");
+      const container = document.getElementById("adminOrdersList");
+      message.textContent = "Orders load ho rahe hain...";
+      message.classList.remove("error");
+      try {
+        const data = await apiRequest("/api/admin/orders/");
+        const orders = Array.isArray(data.orders) ? data.orders : [];
+        document.getElementById("statTotalOrders").textContent = String(orders.length);
+        document.getElementById("statActiveOrders").textContent = String(
+          orders.filter(order => !["Delivered", "Cancelled"].includes(normalizeOrderStatus(order))).length
+        );
+        const revenue = orders.reduce((total, order) => {
+          if (normalizeOrderStatus(order) === "Cancelled") return total;
+          const amount = order.total_amount == null
+            ? (order.grand_total == null ? order.payable_amount : order.grand_total)
+            : order.total_amount;
+          const number = Number(amount);
+          return total + (Number.isFinite(number) ? number : 0);
+        }, 0);
+        document.getElementById("statRevenue").textContent = formatCurrency(revenue);
+        container.innerHTML = orders.length
+          ? orders.map(renderOrder).join("")
+          : '<div class="card">Abhi koi order nahi aaya hai.</div>';
+        message.textContent = "";
+      } catch (error) {
+        message.textContent = error.message || "Orders load karne mein error aaya.";
+        message.classList.add("error");
+      }
+    }
+
+    async function loadAdminProducts() {
+      const message = document.getElementById("productsMessage");
+      const tbody = document.getElementById("adminProductsTable");
+      message.textContent = "Products load ho rahe hain...";
+      message.classList.remove("error");
+      try {
+        const data = await apiRequest("/api/products/");
+        const products = Array.isArray(data.products) ? data.products : [];
+        document.getElementById("statProducts").textContent = String(products.length);
+        tbody.innerHTML = products.map(product => {
+          const id = String(product.product_id || product._id || "");
+          return `
+            <tr data-product-id="${escapeHTML(id)}">
+              <td><strong>${escapeHTML(product.name || "Unnamed product")}</strong>
+                ${product.hindi_name ? `<div class="muted">${escapeHTML(product.hindi_name)}</div>` : ""}
+              </td>
+              <td>${escapeHTML(product.category || "")}</td>
+              <td><input class="product-price" type="number" min="0.01" step="0.01" value="${escapeHTML(product.price)}" aria-label="Price"></td>
+              <td><input class="product-stock" type="number" min="0" step="1" value="${escapeHTML(product.stock == null ? 0 : product.stock)}" aria-label="Stock"></td>
+              <td class="row-actions">
+                <button class="btn btn-green" type="button" data-action="save-product">Save</button>
+                <button class="btn btn-red" type="button" data-action="delete-product">Delete</button>
+              </td>
+            </tr>`;
+        }).join("");
+        message.textContent = products.length ? "" : "Koi product nahi mila.";
+      } catch (error) {
+        message.textContent = error.message || "Products load nahi ho paye.";
+        message.classList.add("error");
+      }
+    }
+
+    async function addNewProduct(event) {
+      event.preventDefault();
+      const message = document.getElementById("productFormMessage");
+      message.textContent = "";
+      try {
+        const payload = {
+          name: document.getElementById("prodName").value.trim(),
+          hindi_name: document.getElementById("prodHindi").value.trim(),
+          category: document.getElementById("prodCategory").value,
+          price: document.getElementById("prodPrice").value,
+          mrp: document.getElementById("prodMrp").value || document.getElementById("prodPrice").value,
+          stock: document.getElementById("prodStock").value,
+          image_url: document.getElementById("prodImg").value.trim()
+        };
+        const data = await apiRequest("/api/admin/products/", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        message.textContent = data.message || "Product add ho gaya.";
+        message.classList.remove("error");
+        document.getElementById("productForm").reset();
+        await loadAdminProducts();
+      } catch (error) {
+        message.textContent = error.message || "Product add nahi ho paya.";
+        message.classList.add("error");
+      }
+    }
+
+    async function handleDashboardAction(button) {
+      const action = button.dataset.action;
+      const orderCard = button.closest(".order-card");
+      const productRow = button.closest("tr[data-product-id]");
+      try {
+        if (action === "update-order" && orderCard) {
+          const orderId = orderCard.dataset.orderId;
+          const orderStatus = orderCard.querySelector(".order-status").value;
+          const data = await apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/status/`, {
+            method: "POST",
+            body: JSON.stringify({ order_status: orderStatus })
+          });
+          document.getElementById("ordersMessage").textContent = data.message || "Order update ho gaya.";
+          await loadAdminOrders();
+        } else if (action === "mark-paid" && orderCard) {
+          const orderId = orderCard.dataset.orderId;
+          const data = await apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/status/`, {
+            method: "POST",
+            body: JSON.stringify({ payment_status: "Paid" })
+          });
+          document.getElementById("ordersMessage").textContent = data.message || "Payment status update ho gaya.";
+          await loadAdminOrders();
+        } else if (action === "save-product" && productRow) {
+          const productId = productRow.dataset.productId;
+          const payload = {
+            price: productRow.querySelector(".product-price").value,
+            stock: productRow.querySelector(".product-stock").value
+          };
+          const data = await apiRequest(`/api/admin/products/${encodeURIComponent(productId)}/`, {
+            method: "PUT",
+            body: JSON.stringify(payload)
+          });
+          document.getElementById("productsMessage").textContent = data.message || "Product update ho gaya.";
+          await loadAdminProducts();
+        } else if (action === "delete-product" && productRow) {
+          if (!window.confirm("Kya aap sach mein is product ko delete karna chahte hain?")) return;
+          const productId = productRow.dataset.productId;
+          const data = await apiRequest(`/api/admin/products/${encodeURIComponent(productId)}/`, {
+            method: "DELETE"
+          });
+          document.getElementById("productsMessage").textContent = data.message || "Product delete ho gaya.";
+          await loadAdminProducts();
+        }
+      } catch (error) {
+        const message = orderCard
+          ? document.getElementById("ordersMessage")
+          : document.getElementById("productsMessage");
+        message.textContent = error.message || "Request complete nahi ho payi.";
+        message.classList.add("error");
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", loginAdmin);
+    document.getElementById("productForm").addEventListener("submit", addNewProduct);
+    document.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.action === "logout") logoutAdmin();
+      else if (button.dataset.action === "refresh") refreshAllData();
+      else if (button.dataset.tab) switchTab(button.dataset.tab);
+      else if (button.dataset.action) handleDashboardAction(button);
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (sessionStorage.getItem(ADMIN_TOKEN_KEY)) showDashboard();
+    });
+  </script>
+</body>
+</html>
