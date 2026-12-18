@@ -1,4 +1,12 @@
-_pycache_/
+__pycache__/
 *.py[cod]
 db.sqlite3
+*.sqlite3
 .env
+.env.*
+!.env.example
+*.local
+secrets.*
+*.key
+*.pem
+test_security.py

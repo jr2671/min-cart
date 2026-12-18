@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Min-cart Shop Packing Portal</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; }
+    .center-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
+    .card { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #e5e7eb; margin-bottom: 14px; }
+    .topbar { background: #065f46; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .container { max-width: 900px; margin: 20px auto; padding: 0 16px; }
+    input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 12px; }
+    .btn { padding: 9px 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-green { background: #0c831f; color: #fff; }
+    .btn-gray { background: #e5e7eb; color: #1f2937; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .item-pill { display: inline-block; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 6px 10px; border-radius: 8px; margin: 4px 6px 4px 0; font-weight: 600; font-size: 14px; }
+    .status-bar { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #4b5563; margin-bottom: 12px; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; background: #22c55e; border-radius: 50%; margin-right: 6px; }
+    .muted { color: #6b7280; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="shopLoginWrap" class="center-wrap">
+    <div class="card" style="width:100%; max-width:360px;">
+      <h2 style="margin-top:0;">🏪 Retailer Shop Portal</h2>
+      <p style="font-size:13px; color:#555;">Orders pack karne aur stock toggle karne ke liye Shop Password dalein.</p>
+      <input type="password" id="shopPass" placeholder="Shop Staff Password" />
+      <button class="btn btn-green" style="width:100%;" id="loginShopBtn">Open Shop Queue</button>
+      <p id="shopErr" style="color:#dc2626; font-size:13px; margin-top:8px;"></p>
+    </div>
+  </div>
+
+  <div id="shopDashWrap" style="display:none;">
+    <div class="topbar">
+      <strong>🏪 Min-cart Packing Station</strong>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="liveClock" style="font-size:12px;"></span>
+        <button class="btn btn-gray" id="refreshBtn">🔄 Refresh</button>
+        <button class="btn btn-red" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+        <button class="btn btn-green" id="ordersTab">📦 Packing Queue</button>
+        <button class="btn btn-gray" id="stockTab">📋 Quick Stock Toggle</button>
+      </div>
+
+      <div class="status-bar">
+        <span><span class="live-dot"></span><span id="queueStatus">Queue live</span></span>
+        <span id="lastRefresh">Last refresh: --</span>
+      </div>
+
+      <div id="shopOrdersSection"></div>
+      <div id="shopStockSection" style="display:none;"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE_URL = window.location.protocol === "file:"
+      ? "http://127.0.0.1:8000"
+      : window.location.origin;
+    let shopPoll = null;
+    let clockTimer = null;
+
+    function escapeHTML(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function shopHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${sessionStorage.getItem("mincart_shop_token") || ""}`
+      };
+    }
+
+    function formatNow() {
+      return new Intl.DateTimeFormat("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "medium"
+      }).format(new Date());
+    }
+
+    function updateClock() {
+      const clock = document.getElementById("liveClock");
+      if (clock) clock.textContent = `🕒 ${formatNow()}`;
+    }
+
+    async function apiFetch(path, options = {}) {
+      const response = await fetch(`${API_BASE_URL}${path}`, options);
+      if (response.status === 401) {
+        logoutShop();
+        throw new Error("Shop session expired.");
+      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Request failed.");
+      return data;
+    }
+
+    async function loginShop() {
+      const password = document.getElementById("shopPass").value;
+      const err = document.getElementById("shopErr");
+      err.textContent = "";
+
+      try {
+        const data = await apiFetch("/api/shop/login/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        if (data.success) {
+          sessionStorage.setItem("mincart_shop_token", data.token);
+          startShopDash();
+        } else {
+          err.textContent = data.message || "Login failed.";
+        }
+      } catch (error) {
+        err.textContent = error.message || "Could not connect to server.";
+      }
+    }
+
+    function logoutShop() {
+      sessionStorage.removeItem("mincart_shop_token");
+      if (shopPoll) clearInterval(shopPoll);
+      if (clockTimer) clearInterval(clockTimer);
+      shopPoll = null;
+      clockTimer = null;
+      document.getElementById("shopDashWrap").style.display = "none";
+      document.getElementById("shopLoginWrap").style.display = "flex";
+    }
+
+    function startShopDash() {
+      document.getElementById("shopLoginWrap").style.display = "none";
+      document.getElementById("shopDashWrap").style.display = "block";
+      updateClock();
+      clockTimer = setInterval(updateClock, 1000);
+      loadShopData();
+      if (shopPoll) clearInterval(shopPoll);
+      shopPoll = setInterval(loadShopOrders, 15000);
+    }
+
+    function showSection(sec) {
+      document.getElementById("shopOrdersSection").style.display = sec === "orders" ? "block" : "none";
+      document.getElementById("shopStockSection").style.display = sec === "stock" ? "block" : "none";
+      document.getElementById("ordersTab").className = sec === "orders" ? "btn btn-green" : "btn btn-gray";
+      document.getElementById("stockTab").className = sec === "stock" ? "btn btn-green" : "btn btn-gray";
+    }
+
+    async function loadShopData() {
+      await Promise.all([loadShopOrders(), loadShopProducts()]);
+      document.getElementById("lastRefresh").textContent = `Last refresh: ${formatNow()}`;
+    }
+
+    async function loadShopOrders() {
+      const box = document.getElementById("shopOrdersSection");
+      try {
+        const data = await apiFetch("/api/shop/orders/", { headers: shopHeaders() });
+        const orders = data.orders || [];
+        document.getElementById("queueStatus").textContent = `${orders.length} order${orders.length === 1 ? "" : "s"} in queue`;
+
+        if (orders.length === 0) {
+          box.innerHTML = '<div class="card">Abhi koi naya order pack karne ke liye nahi hai.</div>';
+          return;
+        }
+
+        box.innerHTML = orders.map(order => {
+          const isNew = order.order_status === "Order Placed";
+          const itemsHtml = (order.items || []).map(item =>
+            `<span class="item-pill">${escapeHTML(item.name)} × ${escapeHTML(item.qty ?? item.quantity ?? 1)}</span>`
+          ).join("");
+          const safeOrderId = escapeHTML(order.order_id);
+
+          return `
+            <div class="card" style="border-left:5px solid ${isNew ? "#f59e0b" : "#0c831f"};">
+              <div style="display:flex; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                <strong>${safeOrderId} • ${escapeHTML(order.customer_name)}</strong>
+                <span style="font-weight:700; color:${isNew ? "#d97706" : "#0c831f"};">${escapeHTML(order.order_status)}</span>
+              </div>
+              <div style="margin-bottom:10px;">${itemsHtml}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:#555;">
+                <span>🕒 ${escapeHTML(order.created_at)} • Payment: ${escapeHTML(order.payment_method)}</span>
+                ${isNew
+                  ? `<button class="btn btn-green" data-pack-order="${safeOrderId}">✅ Mark as Packed</button>`
+                  : "<span>Waiting for Rider Pickup...</span>"}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        box.querySelectorAll("[data-pack-order]").forEach(button => {
+          button.addEventListener("click", () => markPacked(button.dataset.packOrder));
+        });
+      } catch (error) {
+        box.innerHTML = `<div class="card" style="color:#dc2626;">${escapeHTML(error.message)}</div>`;
+      }
+    }
+
+    async function markPacked(orderId) {
+      try {
+        const data = await apiFetch(`/api/shop/orders/${encodeURIComponent(orderId)}/pack/`, {
+          method: "POST",
+          headers: shopHeaders()
+        });
+        alert(data.message);
+        await loadShopOrders();
+      } catch (error) {
+        alert(error.message || "Could not mark order as packed.");
+      }
+    }
+
+    async function loadShopProducts() {
+      const box = document.getElementById("shopStockSection");
+      try {
+        const data = await apiFetch("/api/products/");
+        const products = data.products || [];
+        box.innerHTML = products.map(product => `
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <strong>${escapeHTML(product.name)}</strong> (${escapeHTML(product.category)})
+              <div class="muted">Price: ₹${escapeHTML(product.price)} • Stock: ${escapeHTML(product.stock ?? 0)}</div>
+            </div>
+            <button class="btn ${product.in_stock ? "btn-green" : "btn-red"}" data-toggle-product="${escapeHTML(product.product_id)}">
+              ${product.in_stock ? "In Stock (Click to Mark Out)" : "Out of Stock (Click to Restock)"}
+            </button>
+          </div>
+        `).join("");
+
+        box.querySelectorAll("[data-toggle-product]").forEach(button => {
+          button.addEventListener("click", () => toggleStock(button.dataset.toggleProduct));
+        });
+      } catch (error) {
+        box.innerHTML = `<div class="card" style="color:#dc2626;">${escapeHTML(error.message)}</div>`;
+      }
+    }
+
+    async function toggleStock(productId) {
+      try {
+        const data = await apiFetch(`/api/shop/products/${encodeURIComponent(productId)}/stock/`, {
+          method: "POST",
+          headers: shopHeaders()
+        });
+        alert(data.message);
+        await loadShopProducts();
+      } catch (error) {
+        alert(error.message || "Could not update stock.");
+      }
+    }
+
+    document.getElementById("loginShopBtn").addEventListener("click", loginShop);
+    document.getElementById("shopPass").addEventListener("keydown", event => {
+      if (event.key === "Enter") loginShop();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", loadShopData);
+    document.getElementById("logoutBtn").addEventListener("click", logoutShop);
+    document.getElementById("ordersTab").addEventListener("click", () => showSection("orders"));
+    document.getElementById("stockTab").addEventListener("click", () => showSection("stock"));
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (sessionStorage.getItem("mincart_shop_token")) startShopDash();
+    });
+  </script>
+</body>
+</html>

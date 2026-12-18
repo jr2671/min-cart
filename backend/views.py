@@ -2,7 +2,9 @@ import json
 import hashlib
 import hmac
 import base64
+import logging
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -13,8 +15,13 @@ from django.http import JsonResponse
 from django.core.cache import cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 from store.db import products_collection, orders_collection, users_collection
 from store.views import verify_order_location_token
+
+logger = logging.getLogger(__name__)
+DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 
 AI_PRODUCT_CATALOG = {
     1: {"name": "Basmati Rice & Chakki Atta Pack", "category": "Groceries", "unit": "2 kg + 5 kg", "price": 345},
@@ -99,8 +106,7 @@ def get_products(request):
         return JsonResponse({"status": "error", "message": str(e)}, status=500)
 
 
-@require_POST
-def ai_chat(request):
+def _ai_chat(request):
     try:
         body = request.body
         if len(body) > 50000:
@@ -118,6 +124,20 @@ def ai_chat(request):
         recent_messages = recent_messages[1:]
     if not recent_messages:
         return JsonResponse({"error": "A user message is required to start the chat."}, status=400)
+
+    requested_language = data.get("language") if isinstance(data, dict) else None
+    requested_language = str(requested_language or "").strip().lower()
+    latest_user_text = ""
+    for message in reversed(recent_messages):
+        if isinstance(message, dict) and message.get("role") == "user":
+            latest_user_text = str(message.get("content") or "")
+            break
+    if requested_language in ("hi", "en"):
+        response_language = requested_language
+    elif DEVANAGARI_RE.search(latest_user_text):
+        response_language = "hi"
+    else:
+        response_language = "en"
 
     contents = []
     for message in recent_messages:
@@ -197,8 +217,15 @@ def ai_chat(request):
         "system_instruction": {
             "parts": [{
                 "text": (
-                    "You are Min-cart's friendly shopping assistant. Answer clearly in the language "
-                    "used by the customer. Help with product discovery, budgets, shopping combinations, "
+                    "You are Min-cart's friendly shopping assistant. "
+                    + (
+                        "Reply ONLY in pure Devanagari Hindi. Do not use English words, Latin script, "
+                        "or Hinglish. Keep every answer in Hindi script."
+                        if response_language == "hi"
+                        else "Reply ONLY in clean English. Do not use Hindi, Devanagari script, "
+                        "or Hinglish. Keep every answer in English."
+                    )
+                    + " Help with product discovery, budgets, shopping combinations, "
                     "cart questions, coupons, delivery and payment. Use only the supplied store context "
                     "for product availability and prices; do not invent missing facts. Store rules: "
                     "MIN50 gives ₹50 off orders of ₹250 or more; FREE10 gives 10% off. Standard delivery "
@@ -247,6 +274,18 @@ def ai_chat(request):
     if not reply:
         return JsonResponse({"error": "Gemini could not generate a reply. Please rephrase your message."}, status=502)
     return JsonResponse({"reply": reply})
+
+
+@api_view(["POST"])
+def ai_chat(request):
+    try:
+        return _ai_chat(request)
+    except Exception:
+        logger.exception("Unexpected AI chat endpoint error.")
+        return Response(
+            {"error": "AI chat service unavailable. Please try again."},
+            status=500,
+        )
 
 
 @csrf_exempt

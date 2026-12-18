@@ -4,155 +4,467 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>min-card Owner Admin</title>
+  <title>Owner Control Dashboard</title>
   <style>
     :root {
-      color-scheme: light;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #17211a;
-      background: #f4f6f8;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --express: #f97316;
+      --danger: #ef4444;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
     }
-    * { box-sizing: border-box; }
-    body { margin: 0; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
-    .login-wrap { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; }
-    .login-card { width: 100%; max-width: 390px; padding: 28px; border-radius: 14px; background: #fff; box-shadow: 0 8px 24px #00000014; }
-    .login-card h1 { margin-top: 0; font-size: 24px; }
-    .muted { color: #667085; }
-    .topbar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px max(16px, calc((100% - 1100px) / 2)); color: #fff; background: #111827; }
-    .top-actions, .tabs, .row-actions { display: flex; align-items: center; gap: 8px; }
-    .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .stat-card, .card { padding: 16px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
-    .stat-card h2 { margin: 0 0 6px; color: #667085; font-size: 13px; font-weight: 650; }
-    .stat-card p { margin: 0; color: #111827; font-size: 23px; font-weight: 800; }
-    .tabs { margin-bottom: 18px; }
-    .tab-btn, .btn { padding: 9px 14px; border: 0; border-radius: 8px; font-weight: 700; }
-    .tab-btn { color: #374151; background: #e5e7eb; }
-    .tab-btn.active, .btn-green { color: #fff; background: #0c831f; }
-    .btn-red { color: #fff; background: #dc2626; }
-    .btn-dark { color: #fff; background: #1f2937; }
-    .btn:disabled { cursor: wait; opacity: .6; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin: 12px 0; }
-    input, select { min-width: 0; padding: 9px 11px; border: 1px solid #cfd4dc; border-radius: 8px; background: #fff; }
-    input:focus, select:focus, button:focus-visible { outline: 3px solid #86efac; outline-offset: 1px; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; background: #fff; }
-    th, td { padding: 11px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
-    th { background: #f9fafb; }
-    .row-actions input { width: 82px; }
-    .order-card { margin-bottom: 13px; }
-    .order-head, .order-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .order-head { margin-bottom: 9px; }
-    .order-controls { justify-content: flex-start; border-top: 1px solid #eee; padding-top: 11px; }
-    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
-    .badge-green { color: #166534; background: #dcfce7; }
-    .badge-yellow { color: #854d0e; background: #fef9c3; }
-    .order-items, .order-location { margin: 7px 0; font-size: 14px; }
-    .order-location { color: #4b5563; }
-    .error { color: #b42318; }
-    .notice { margin: 8px 0 0; min-height: 1.25em; font-size: 13px; }
     .hidden { display: none !important; }
+
+    .login-wrap {
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; padding: 16px;
+    }
+    .login-card {
+      width: 100%; max-width: 390px; padding: 28px; border-radius: 14px;
+      background: #fff; box-shadow: 0 8px 24px #00000014;
+    }
+    .login-card h1 { margin-top: 0; font-size: 24px; }
+    .muted { color: var(--muted); }
+
+    .topbar {
+      background: #0f172a; color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar h1 { font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .topbar-actions { display: flex; gap: 10px; }
+
+    .btn {
+      border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600;
+      cursor: pointer; font-size: 0.88rem; transition: 0.2s;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card); padding: 18px; border-radius: 12px;
+      border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .stat-card span { color: var(--muted); font-size: 0.85rem; }
+    .stat-card h2 { margin: 8px 0 0; font-size: 1.6rem; }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tabs { flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 18px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .panel {
+      background: var(--card); border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; margin-top: 14px;
+    }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.9rem; background: #fff;
+    }
+    input:focus, select:focus, button:focus-visible {
+      outline: 2px solid #a7f3d0; border-color: var(--primary);
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td {
+      padding: 12px; text-align: left; border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+    td select, td input { min-width: 90px; }
+    .row-actions { display: flex; gap: 6px; }
+
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700;
+    }
+    .badge-10 { background: #ffedd5; color: #c2410c; }
+    .badge-30 { background: #e0f2fe; color: #0369a1; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-paid { background: #dcfce7; color: #166534; }
+
+    .notice { margin: 8px 0 0; min-height: 1.25em; font-size: 13px; }
+    .master-summary {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .master-summary-item {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .master-summary-upi {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+    .master-summary-cod {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+    .master-summary-low {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      cursor: pointer;
+    }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .coupon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .coupon-card {
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 10px;
+    }
+    .coupon-inputs { display: flex; gap: 8px; margin-top: 8px; }
+    .rider-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .rider-card-details { color: #4b5563; font-size: 13px; }
+    .master-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .master-modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.2);
+    }
+    .master-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .master-modal-body { font-size: 13px; line-height: 1.6; }
+    .master-modal-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .master-modal-section input { margin: 6px 0; }
+    .error { color: #b42318; }
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 0.9rem; display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15); z-index: 100;
+    }
     @media (max-width: 560px) {
-      .topbar { align-items: flex-start; }
-      .top-actions { flex-wrap: wrap; justify-content: flex-end; }
-      .topbar strong { max-width: 55%; }
+      .topbar { align-items: flex-start; gap: 12px; }
+      .topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+      .topbar h1 { max-width: 55%; }
       th, td { padding: 8px; }
     }
   </style>
 </head>
 <body>
+  <form style="display:none;" aria-hidden="true">{% csrf_token %}</form>
+
   <main id="loginSection" class="login-wrap">
     <form id="loginForm" class="login-card">
-      <h1>🔐 min-card Admin</h1>
+      <h1>Owner Control Dashboard</h1>
       <p class="muted">Owner dashboard unlock karne ke liye admin password dalein.</p>
       <label for="adminPassInput">Admin password</label>
       <input id="adminPassInput" type="password" autocomplete="current-password" required style="width:100%; margin:8px 0 12px">
-      <button class="btn btn-green" type="submit" style="width:100%">Unlock Dashboard</button>
+      <button class="btn btn-primary" type="submit" style="width:100%">Unlock Dashboard</button>
       <p id="loginError" class="notice error" role="alert"></p>
     </form>
   </main>
 
   <section id="dashboardSection" class="hidden">
     <header class="topbar">
-      <strong>⚡ min-card Control Dashboard</strong>
-      <div class="top-actions">
-        <button class="btn btn-green" type="button" data-action="refresh">Refresh</button>
-        <button class="btn btn-red" type="button" data-action="logout">Logout</button>
+      <h1>⚡ Control Dashboard</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" type="button" data-action="refresh">Refresh</button>
+        <button class="btn btn-danger" type="button" data-action="logout">Logout</button>
       </div>
     </header>
 
     <main class="container">
       <section class="stats-grid" aria-label="Store summary">
-        <article class="stat-card"><h2>Total Orders</h2><p id="statTotalOrders">0</p></article>
-        <article class="stat-card"><h2>Active / Pending</h2><p id="statActiveOrders">0</p></article>
-        <article class="stat-card"><h2>Total Sales</h2><p id="statRevenue">₹0</p></article>
-        <article class="stat-card"><h2>Total Products</h2><p id="statProducts">0</p></article>
+        <div class="stat-card"><span>Total Orders</span><h2 id="statOrders">0</h2></div>
+        <div class="stat-card"><span>Active / Pending</span><h2 id="statPending">0</h2></div>
+        <div class="stat-card"><span>Total Sales</span><h2 id="statSales">₹0</h2></div>
+        <div class="stat-card"><span>Total Products</span><h2 id="statProducts">0</h2></div>
       </section>
+
+      <div class="master-summary" aria-label="Sales and stock summary">
+        <div class="master-summary-item master-summary-upi">💳 UPI Paid Sales: <span id="upiSalesVal">₹0</span></div>
+        <div class="master-summary-item master-summary-cod">💵 COD Sales: <span id="codSalesVal">₹0</span></div>
+        <button type="button" id="lowStockAlertBox" class="master-summary-item master-summary-low" data-action="show-products">
+          ⚠️ Low Stock Items: <span id="lowStockCountVal">0</span>
+        </button>
+      </div>
 
       <nav class="tabs" aria-label="Admin sections">
-        <button class="tab-btn active" type="button" data-tab="orders">📦 Live Orders</button>
-        <button class="tab-btn" type="button" data-tab="products">🛒 Products &amp; Stock</button>
+        <button class="tab-btn active" type="button" data-tab="orders">Live Orders</button>
+        <button class="tab-btn" type="button" data-tab="products">Products &amp; Stock</button>
+        <button class="tab-btn" type="button" data-tab="riders">🛵 Riders &amp; COD Hisab</button>
+        <button class="tab-btn" type="button" data-tab="settings">⚙️ Store Rules &amp; Coupons</button>
       </nav>
 
-      <section id="ordersTab">
-        <p id="ordersMessage" class="muted" role="status">Orders load ho rahe hain...</p>
-        <div id="adminOrdersList"></div>
+      <section id="ordersSection" class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0;">Live Customer Orders</h3>
+          <select id="orderSpeedFilter" style="max-width:200px;" aria-label="Filter orders by delivery type">
+            <option value="all">All Orders</option>
+            <option value="10 min">⚡ 10 Min Express Only</option>
+            <option value="30 min">30 Min Standard Only</option>
+          </select>
+        </div>
+        <p id="ordersMessage" class="notice muted" role="status">Orders load ho rahe hain...</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Speed</th>
+                <th>Customer &amp; Address</th>
+                <th>Items &amp; Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
       </section>
 
-      <section id="productsTab" class="hidden">
-        <form id="productForm" class="card">
-          <h2 style="margin-top:0">➕ Naya Product Add Karein</h2>
-          <div class="form-grid">
-            <input id="prodName" type="text" placeholder="Product Name (English) *" aria-label="Product name in English" required>
-            <input id="prodHindi" type="text" placeholder="Hindi Name (e.g. आलू / पेन)" aria-label="Product name in Hindi">
-            <select id="prodCategory" aria-label="Product category">
+      <section id="productsSection" class="hidden">
+        <div class="panel">
+          <h3 style="margin:0;">+ Naya Product Add Karein</h3>
+          <form id="addProductForm" class="form-grid">
+            <input type="text" id="prodName" placeholder="Product Name (English) *" required maxlength="120">
+            <input type="text" id="prodHindi" placeholder="Hindi Name (e.g. आलू / पेन)" maxlength="120">
+            <select id="prodCategory">
               <option value="Groceries">Groceries</option>
               <option value="Dairy">Dairy</option>
               <option value="Snacks & Fast Food">Snacks &amp; Fast Food</option>
               <option value="Stationery">Stationery</option>
               <option value="Hardware">Hardware</option>
             </select>
-            <input id="prodPrice" type="number" min="0.01" step="0.01" placeholder="Selling Price (₹) *" aria-label="Selling price" required>
-            <input id="prodMrp" type="number" min="0" step="0.01" placeholder="MRP (₹)" aria-label="Maximum retail price">
-            <input id="prodStock" type="number" min="0" step="1" placeholder="Stock Qty *" aria-label="Stock quantity" required>
-            <input id="prodImg" type="url" placeholder="Image URL (https://...)" aria-label="Product image URL">
-          </div>
-          <button class="btn btn-green" type="submit">Save Product</button>
+            <select id="prodDelivery">
+              <option value="30 min" selected>30 Min Delivery</option>
+              <option value="10 min">⚡ 10 Min Express</option>
+            </select>
+            <input type="number" id="prodPrice" placeholder="Selling Price (₹) *" min="0.01" step="0.01" required>
+            <input type="number" id="prodMrp" placeholder="MRP (₹)" min="0" step="0.01">
+            <input type="number" id="prodStock" placeholder="Stock Qty *" min="0" step="1" required>
+            <input type="url" id="prodImage" placeholder="Image URL (https://...)">
+            <button type="submit" id="addProdBtn" class="btn btn-primary">Save Product</button>
+          </form>
           <p id="productFormMessage" class="notice" role="status"></p>
-        </form>
-
-        <p id="productsMessage" class="muted" role="status">Products load ho rahe hain...</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Product</th><th>Category</th><th>Price (₹)</th><th>Stock</th><th>Actions</th></tr>
-            </thead>
-            <tbody id="adminProductsTable"></tbody>
-          </table>
         </div>
+
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0;">Manage Inventory</h3>
+            <input type="text" id="searchProduct" placeholder="Search product..." style="max-width:250px;">
+          </div>
+          <p id="productsMessage" class="notice muted" role="status">Products load ho rahe hain...</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Delivery Speed</th>
+                  <th>Price (₹)</th>
+                  <th>Stock</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="ridersTabSection" class="panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0;">🛵 Delivery Partners &amp; COD Cash Collection</h3>
+          <button type="button" class="btn btn-primary" data-action="refresh-overview">🔄 Refresh Hisab</button>
+        </div>
+        <div id="ridersSummaryList" class="notice muted">Loading riders data...</div>
+      </section>
+
+      <section id="settingsTabSection" class="panel hidden">
+        <h3 style="margin-top:0;">⚙️ Store Settings, Delivery Radius &amp; Coupons</h3>
+        <div class="settings-grid">
+          <label>Store Status
+            <select id="cfgStoreOpen">
+              <option value="true">🟢 Store OPEN</option>
+              <option value="false">🔴 Store CLOSED</option>
+            </select>
+          </label>
+          <label>Max Delivery Radius (km)
+            <input type="number" step="0.5" min="0.5" max="25" id="cfgRadius">
+          </label>
+          <label>Delivery Charge (₹)
+            <input type="number" min="0" id="cfgDeliveryFee">
+          </label>
+          <label>Free Delivery Above (₹)
+            <input type="number" min="0" id="cfgFreeAbove">
+          </label>
+          <label>Top Deals OFF Percentage (%)
+            <input type="number" min="0" max="90" step="1" id="cfgTopDealsPercent">
+          </label>
+        </div>
+        <h4>🎟️ Active Coupons Control</h4>
+        <div class="coupon-grid">
+          <div class="coupon-card">
+            <label><input type="checkbox" id="cpnMin50Active"> MIN50 — ₹50 OFF ₹199+ (first order)</label>
+            <div class="coupon-inputs">
+              <input type="number" min="0" id="cpnMin50Disc" placeholder="Fixed discount ₹" readonly>
+              <input type="number" min="0" id="cpnMin50Min" placeholder="Fixed minimum ₹" readonly>
+            </div>
+          </div>
+          <div class="coupon-card">
+            <label><input type="checkbox" id="cpnFree10Active"> FREE10 — free delivery + ₹10 OFF ₹99+</label>
+            <div class="coupon-inputs">
+              <input type="number" min="0" id="cpnFree10Disc" placeholder="Fixed discount ₹" readonly>
+              <input type="number" min="0" id="cpnFree10Min" placeholder="Fixed minimum ₹" readonly>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" data-action="save-settings">💾 Save Store Rules &amp; Coupons</button>
+        <p id="settingsMessage" class="notice" role="status"></p>
       </section>
     </main>
   </section>
 
+  <div id="orderMasterModal" class="master-modal" role="dialog" aria-modal="true" aria-labelledby="modalOrderTitle">
+    <div class="master-modal-card">
+      <div class="master-modal-head">
+        <strong id="modalOrderTitle">Order Details</strong>
+        <button type="button" class="btn btn-outline" data-action="close-order-modal" aria-label="Close order details">✕</button>
+      </div>
+      <div id="modalOrderBody" class="master-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status"></div>
+
   <script>
-    const ADMIN_TOKEN_KEY = "minpoint_admin_token";
+    const ADMIN_TOKEN_KEY = "mincart_admin_token";
     const ORDER_STATUSES = ["Order Placed", "Packed", "Out for Delivery", "Delivered", "Cancelled"];
+    let allProducts = [];
+    let allOrders = [];
+
     const loginSection = document.getElementById("loginSection");
     const dashboardSection = document.getElementById("dashboardSection");
 
-    function escapeHTML(value) {
-      return String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[character]));
+    function getCSRFToken() {
+      const input = document.querySelector("[name=csrfmiddlewaretoken]");
+      if (input && input.value) return input.value;
+      const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+      return match ? decodeURIComponent(match[1]) : "";
+    }
+
+    function apiUrl(path) {
+      const baseUrl = window.location.port === "8000" ? "" : "http://127.0.0.1:8000";
+      return `${baseUrl}${path}`;
     }
 
     function authHeaders() {
+      const token = sessionStorage.getItem(ADMIN_TOKEN_KEY) ||
+        localStorage.getItem(ADMIN_TOKEN_KEY) || "";
       return {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${sessionStorage.getItem(ADMIN_TOKEN_KEY) || ""}`
+        "Authorization": `Bearer ${token}`,
+        "X-CSRFToken": getCSRFToken()
       };
+    }
+
+    async function apiRequest(path, options = {}) {
+      const response = await fetch(apiUrl(path), {
+        ...options,
+        credentials: "same-origin",
+        headers: { ...authHeaders(), ...(options.headers || {}) }
+      });
+      const text = await response.text();
+      let data = {};
+      if (text.trim()) {
+        try {
+          data = JSON.parse(text);
+        } catch (_error) {
+          throw new Error(`Backend ne valid JSON response nahi diya (HTTP ${response.status}).`);
+        }
+      }
+
+      if (response.status === 401) {
+        logoutAdmin();
+        throw new Error(data.message || "Session expire ho gaya. Dobara login karein.");
+      }
+      if (!response.ok) {
+        throw new Error(data.message || data.error || "Request complete nahi ho payi.");
+      }
+      return data;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.style.display = "block";
+      window.setTimeout(() => { toast.style.display = "none"; }, 3200);
     }
 
     function formatCurrency(value) {
@@ -168,60 +480,12 @@
       return ORDER_STATUSES.includes(status) ? status : "Order Placed";
     }
 
-    function apiUrl(path) {
-      const baseUrl = window.location.port === "8000" ? "" : "http://127.0.0.1:8000";
-      return `${baseUrl}${path}`;
-    }
-
-    async function apiRequest(url, options = {}) {
-      const response = await fetch(apiUrl(url), {
-        ...options,
-        headers: { ...authHeaders(), ...(options.headers || {}) }
-      });
-      const text = await response.text();
-      let data = {};
-      if (text.trim()) {
-        try {
-          data = JSON.parse(text);
-        } catch (_error) {
-          if (response.status === 401) {
-            logoutAdmin();
-            throw new Error("Session expire ho gaya. Dobara login karein.");
-          }
-          throw new Error(`Backend ne valid JSON response nahi diya (HTTP ${response.status}).`);
-        }
-      } else if (response.ok) {
-        throw new Error("Backend ne empty response bheja.");
-      }
-
-      if (response.status === 401) {
-        logoutAdmin();
-        throw new Error(data.message || "Session expire ho gaya. Dobara login karein.");
-      }
-      if (!response.ok) {
-        throw new Error(data.message || data.error || "Request complete nahi ho payi.");
-      }
-      if (data === null || typeof data !== "object" || Array.isArray(data)) {
-        throw new Error("Backend ne invalid JSON response bheja.");
-      }
-      return data;
-    }
-
     function logoutAdmin() {
       sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
       dashboardSection.classList.add("hidden");
       loginSection.classList.remove("hidden");
       document.getElementById("adminPassInput").focus();
-    }
-
-    async function showDashboard() {
-      loginSection.classList.add("hidden");
-      dashboardSection.classList.remove("hidden");
-      await refreshAllData();
-    }
-
-    async function refreshAllData() {
-      await Promise.all([loadAdminOrders(), loadAdminProducts()]);
     }
 
     async function loginAdmin(event) {
@@ -239,229 +503,621 @@
         }
         sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
         passwordInput.value = "";
-        await showDashboard();
+        loginSection.classList.add("hidden");
+        dashboardSection.classList.remove("hidden");
+        await loadDashboard();
       } catch (errorValue) {
         error.textContent = errorValue.message || "Django server se connect nahi ho paya.";
       }
     }
 
     function switchTab(tab) {
-      const showOrders = tab === "orders";
-      document.getElementById("ordersTab").classList.toggle("hidden", !showOrders);
-      document.getElementById("productsTab").classList.toggle("hidden", showOrders);
+      const sections = {
+        orders: "ordersSection",
+        products: "productsSection",
+        riders: "ridersTabSection",
+        settings: "settingsTabSection"
+      };
+      Object.entries(sections).forEach(([name, id]) => {
+        document.getElementById(id).classList.toggle("hidden", name !== tab);
+      });
       document.querySelectorAll(".tab-btn").forEach(button => {
         button.classList.toggle("active", button.dataset.tab === tab);
       });
+      if (tab === "riders") loadMasterOverview();
+      if (tab === "settings") loadStoreSettings();
     }
 
-    function mapLink(location) {
-      const lat = Number(location.lat);
-      const lng = Number(location.lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-        return "";
-      }
-      const url = `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
-      const distance = location.distance_km == null ? "?" : escapeHTML(location.distance_km);
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer">📍 Open Google Map (${distance} km)</a>`;
-    }
-
-    function renderOrder(order) {
-      const id = String(order.order_id || "");
-      const status = normalizeOrderStatus(order);
-      const paymentStatus = String(order.payment_status || "Pending");
-      const isPaid = paymentStatus.toLowerCase() === "paid";
-      const location = order.delivery_location || {};
-      const name = order.customer_name || "Customer";
-      const phone = order.phone || order.customer_phone || "";
-      const address = order.house_address || order.address || "";
-      const amount = order.total_amount == null
-        ? (order.grand_total == null ? order.payable_amount : order.grand_total)
-        : order.total_amount;
-      const items = (Array.isArray(order.items) ? order.items : []).map(item =>
-        `${escapeHTML(item.name || "Item")} × ${escapeHTML(item.qty == null ? (item.quantity || 1) : item.qty)}`
-      ).join(", ");
-      const options = ORDER_STATUSES.map(value =>
-        `<option value="${escapeHTML(value)}" ${status === value ? "selected" : ""}>${escapeHTML(value)}</option>`
-      ).join("");
-
-      return `
-        <article class="card order-card" data-order-id="${escapeHTML(id)}">
-          <div class="order-head">
-            <div><strong>${escapeHTML(id)}</strong> · ${escapeHTML(name)}${phone ? ` · <a href="tel:${escapeHTML(phone)}">${escapeHTML(phone)}</a>` : ""}</div>
-            <div>
-              <span class="badge ${isPaid ? "badge-green" : "badge-yellow"}">${escapeHTML(order.payment_method || "")} · ${escapeHTML(paymentStatus)}</span>
-              <strong>${formatCurrency(amount)}</strong>
-            </div>
-          </div>
-          <p class="order-items"><strong>Items:</strong> ${items || "—"}</p>
-          <p class="order-location">🏠 ${escapeHTML(address)} ${escapeHTML(location.area || "")} ${escapeHTML(location.pincode || "")} · ${mapLink(location)}</p>
-          <div class="order-controls">
-            <label>Order Status:
-              <select class="order-status">${options}</select>
-            </label>
-            <button class="btn btn-dark" type="button" data-action="update-order">Update Status</button>
-            ${isPaid ? "" : '<button class="btn btn-green" type="button" data-action="mark-paid">✅ Mark Payment Paid</button>'}
-            <span class="muted">${escapeHTML(order.created_at || "")}</span>
-          </div>
-        </article>`;
+    function switchExtraTab(tabName) {
+      switchTab(tabName);
     }
 
     async function loadAdminOrders() {
       const message = document.getElementById("ordersMessage");
-      const container = document.getElementById("adminOrdersList");
       message.textContent = "Orders load ho rahe hain...";
       message.classList.remove("error");
       try {
         const data = await apiRequest("/api/admin/orders/");
-        const orders = Array.isArray(data.orders) ? data.orders : [];
-        document.getElementById("statTotalOrders").textContent = String(orders.length);
-        document.getElementById("statActiveOrders").textContent = String(
-          orders.filter(order => !["Delivered", "Cancelled"].includes(normalizeOrderStatus(order))).length
+        allOrders = Array.isArray(data.orders) ? data.orders : [];
+        document.getElementById("statOrders").textContent = String(allOrders.length);
+        document.getElementById("statPending").textContent = String(
+          allOrders.filter(order => !["Delivered", "Cancelled"].includes(normalizeOrderStatus(order))).length
         );
-        const revenue = orders.reduce((total, order) => {
-          if (normalizeOrderStatus(order) === "Cancelled") return total;
+        const totalSales = allOrders.reduce((sum, order) => {
+          if (normalizeOrderStatus(order) === "Cancelled") return sum;
           const amount = order.total_amount == null
             ? (order.grand_total == null ? order.payable_amount : order.grand_total)
             : order.total_amount;
           const number = Number(amount);
-          return total + (Number.isFinite(number) ? number : 0);
+          return sum + (Number.isFinite(number) ? number : 0);
         }, 0);
-        document.getElementById("statRevenue").textContent = formatCurrency(revenue);
-        container.innerHTML = orders.length
-          ? orders.map(renderOrder).join("")
-          : '<div class="card">Abhi koi order nahi aaya hai.</div>';
+        document.getElementById("statSales").textContent = formatCurrency(totalSales);
+        renderOrders();
         message.textContent = "";
       } catch (error) {
-        message.textContent = error.message || "Orders load karne mein error aaya.";
+        message.textContent = error.message || "Orders load nahi ho paye.";
         message.classList.add("error");
       }
     }
 
     async function loadAdminProducts() {
       const message = document.getElementById("productsMessage");
-      const tbody = document.getElementById("adminProductsTable");
       message.textContent = "Products load ho rahe hain...";
       message.classList.remove("error");
       try {
         const data = await apiRequest("/api/products/");
-        const products = Array.isArray(data.products) ? data.products : [];
-        document.getElementById("statProducts").textContent = String(products.length);
-        tbody.innerHTML = products.map(product => {
-          const id = String(product.product_id || product._id || "");
-          return `
-            <tr data-product-id="${escapeHTML(id)}">
-              <td><strong>${escapeHTML(product.name || "Unnamed product")}</strong>
-                ${product.hindi_name ? `<div class="muted">${escapeHTML(product.hindi_name)}</div>` : ""}
-              </td>
-              <td>${escapeHTML(product.category || "")}</td>
-              <td><input class="product-price" type="number" min="0.01" step="0.01" value="${escapeHTML(product.price)}" aria-label="Price"></td>
-              <td><input class="product-stock" type="number" min="0" step="1" value="${escapeHTML(product.stock == null ? 0 : product.stock)}" aria-label="Stock"></td>
-              <td class="row-actions">
-                <button class="btn btn-green" type="button" data-action="save-product">Save</button>
-                <button class="btn btn-red" type="button" data-action="delete-product">Delete</button>
-              </td>
-            </tr>`;
-        }).join("");
-        message.textContent = products.length ? "" : "Koi product nahi mila.";
+        allProducts = Array.isArray(data.products) ? data.products : [];
+        document.getElementById("statProducts").textContent = String(allProducts.length);
+        renderProducts();
+        message.textContent = allProducts.length ? "" : "Koi product nahi mila.";
       } catch (error) {
         message.textContent = error.message || "Products load nahi ho paye.";
         message.classList.add("error");
       }
     }
 
-    async function addNewProduct(event) {
+    async function loadDashboard() {
+      await Promise.all([
+        loadAdminOrders(),
+        loadAdminProducts(),
+        loadMasterOverview(),
+        loadStoreSettings()
+      ]);
+    }
+
+    function renderOrders() {
+      const tbody = document.getElementById("ordersTableBody");
+      tbody.replaceChildren();
+      const filter = document.getElementById("orderSpeedFilter").value;
+      const filtered = allOrders.filter(order =>
+        filter === "all" || (order.order_type || "30 min") === filter
+      );
+
+      if (!filtered.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.textContent = "Abhi koi order nahi hai.";
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        return;
+      }
+
+      filtered.forEach(order => {
+        const row = document.createElement("tr");
+        const orderId = String(order.order_id || order._id || "");
+        const status = normalizeOrderStatus(order);
+        const isExpress = order.order_type === "10 min";
+        const amount = order.total_amount == null
+          ? (order.grand_total == null ? order.payable_amount : order.grand_total)
+          : order.total_amount;
+
+        const idCell = document.createElement("td");
+        idCell.textContent = `#${orderId.slice(-6)}`;
+
+        const speedCell = document.createElement("td");
+        const speedBadge = document.createElement("span");
+        speedBadge.className = `badge ${isExpress ? "badge-10" : "badge-30"}`;
+        speedBadge.textContent = isExpress ? "⚡ 10 MIN EXPRESS" : "30 MIN";
+        speedCell.appendChild(speedBadge);
+
+        const customerCell = document.createElement("td");
+        const customerName = String(order.customer_name || "Customer");
+        const address = String(order.house_address || order.address || "");
+        customerCell.textContent = `${customerName} - ${address}`;
+
+        const totalCell = document.createElement("td");
+        const payment = String(order.payment_method || "COD");
+        const items = (Array.isArray(order.items) ? order.items : []).map(item =>
+          `${String(item.name || "Item")} × ${String(item.qty == null ? (item.quantity || 1) : item.qty)}`
+        ).join(", ");
+        totalCell.textContent = `${items || "—"} • ${formatCurrency(amount)} (${payment})`;
+
+        const statusCell = document.createElement("td");
+        const statusSelect = document.createElement("select");
+        ORDER_STATUSES.forEach(value => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          option.selected = value === status;
+          statusSelect.appendChild(option);
+        });
+        statusSelect.addEventListener("change", () => updateOrderStatus(orderId, statusSelect.value));
+        statusCell.appendChild(statusSelect);
+        const paymentStatus = String(order.payment_status || "Pending");
+        if (paymentStatus.toLowerCase() !== "paid") {
+          const markPaidButton = document.createElement("button");
+          markPaidButton.type = "button";
+          markPaidButton.className = "btn btn-primary";
+          markPaidButton.textContent = "Mark Paid";
+          markPaidButton.style.marginTop = "8px";
+          markPaidButton.addEventListener("click", () => updatePaymentStatus(orderId));
+          statusCell.appendChild(markPaidButton);
+        }
+        const manageButton = document.createElement("button");
+        manageButton.type = "button";
+        manageButton.className = "btn btn-outline";
+        manageButton.textContent = "⚙️ Verify / Rider";
+        manageButton.style.marginTop = "8px";
+        manageButton.addEventListener("click", () => openOrderMasterModal(order));
+        statusCell.appendChild(manageButton);
+
+        row.append(idCell, speedCell, customerCell, totalCell, statusCell);
+        tbody.appendChild(row);
+      });
+    }
+
+    function renderProducts() {
+      const tbody = document.getElementById("productsTableBody");
+      tbody.replaceChildren();
+      const query = document.getElementById("searchProduct").value.trim().toLowerCase();
+
+      allProducts
+        .filter(product => {
+          const name = String(product.name || "").toLowerCase();
+          const hindiName = String(product.hindi_name || "").toLowerCase();
+          return name.includes(query) || hindiName.includes(query);
+        })
+        .forEach(product => {
+          const row = document.createElement("tr");
+          const productId = String(product.product_id || product._id || "");
+          const deliveryTime = product.delivery_time === "10 min" ? "10 min" : "30 min";
+
+          const nameCell = document.createElement("td");
+          const title = document.createElement("strong");
+          title.textContent = String(product.name || "Unnamed product");
+          const hindi = document.createElement("div");
+          hindi.className = "muted";
+          hindi.textContent = String(product.hindi_name || "");
+          nameCell.append(title, hindi);
+
+          const categoryCell = document.createElement("td");
+          categoryCell.textContent = String(product.category || "Groceries");
+
+          const speedCell = document.createElement("td");
+          const speedSelect = document.createElement("select");
+          ["30 min", "10 min"].forEach(value => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value === "10 min" ? "⚡ 10 min" : "30 min";
+            option.selected = value === deliveryTime;
+            speedSelect.appendChild(option);
+          });
+          speedCell.appendChild(speedSelect);
+
+          const priceCell = document.createElement("td");
+          const priceInput = document.createElement("input");
+          priceInput.type = "number";
+          priceInput.min = "0.01";
+          priceInput.step = "0.01";
+          priceInput.value = String(product.price == null ? "" : product.price);
+          priceCell.appendChild(priceInput);
+
+          const stockCell = document.createElement("td");
+          const stockInput = document.createElement("input");
+          stockInput.type = "number";
+          stockInput.min = "0";
+          stockInput.step = "1";
+          stockInput.value = String(product.stock == null ? 0 : product.stock);
+          stockCell.appendChild(stockInput);
+
+          const actionCell = document.createElement("td");
+          actionCell.className = "row-actions";
+          const saveButton = document.createElement("button");
+          saveButton.type = "button";
+          saveButton.className = "btn btn-primary";
+          saveButton.textContent = "Save";
+          saveButton.addEventListener("click", () => updateProduct(productId, {
+            delivery_time: speedSelect.value,
+            price: priceInput.value,
+            stock: stockInput.value
+          }));
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "btn btn-danger";
+          deleteButton.textContent = "Delete";
+          deleteButton.addEventListener("click", () => deleteProduct(productId));
+          actionCell.append(saveButton, deleteButton);
+
+          row.append(nameCell, categoryCell, speedCell, priceCell, stockCell, actionCell);
+          tbody.appendChild(row);
+        });
+    }
+
+    async function handleAddProduct(event) {
       event.preventDefault();
+      const button = document.getElementById("addProdBtn");
       const message = document.getElementById("productFormMessage");
+      button.disabled = true;
       message.textContent = "";
       try {
-        const payload = {
-          name: document.getElementById("prodName").value.trim(),
-          hindi_name: document.getElementById("prodHindi").value.trim(),
-          category: document.getElementById("prodCategory").value,
-          price: document.getElementById("prodPrice").value,
-          mrp: document.getElementById("prodMrp").value || document.getElementById("prodPrice").value,
-          stock: document.getElementById("prodStock").value,
-          image_url: document.getElementById("prodImg").value.trim()
-        };
         const data = await apiRequest("/api/admin/products/", {
           method: "POST",
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            name: document.getElementById("prodName").value.trim(),
+            hindi_name: document.getElementById("prodHindi").value.trim(),
+            category: document.getElementById("prodCategory").value,
+            delivery_time: document.getElementById("prodDelivery").value,
+            price: document.getElementById("prodPrice").value,
+            mrp: document.getElementById("prodMrp").value || document.getElementById("prodPrice").value,
+            stock: document.getElementById("prodStock").value,
+            image_url: document.getElementById("prodImage").value.trim()
+          })
         });
-        message.textContent = data.message || "Product add ho gaya.";
+        event.target.reset();
+        message.textContent = data.message || "Product safely add ho gaya!";
         message.classList.remove("error");
-        document.getElementById("productForm").reset();
         await loadAdminProducts();
       } catch (error) {
         message.textContent = error.message || "Product add nahi ho paya.";
         message.classList.add("error");
+      } finally {
+        button.disabled = false;
       }
     }
 
-    async function handleDashboardAction(button) {
-      const action = button.dataset.action;
-      const orderCard = button.closest(".order-card");
-      const productRow = button.closest("tr[data-product-id]");
+    async function updateProduct(productId, payload) {
       try {
-        if (action === "update-order" && orderCard) {
-          const orderId = orderCard.dataset.orderId;
-          const orderStatus = orderCard.querySelector(".order-status").value;
-          const data = await apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/status/`, {
-            method: "POST",
-            body: JSON.stringify({ order_status: orderStatus })
+        const data = await apiRequest(`/api/admin/products/${encodeURIComponent(productId)}/`, {
+          method: "PUT",
+          body: JSON.stringify(payload)
+        });
+        showToast(data.message || "Product updated!");
+        await loadAdminProducts();
+      } catch (error) {
+        showToast(error.message || "Product update nahi ho paya.");
+      }
+    }
+
+    async function deleteProduct(productId) {
+      if (!window.confirm("Kya aap sach mein is product ko delete karna chahte hain?")) return;
+      try {
+        const data = await apiRequest(`/api/admin/products/${encodeURIComponent(productId)}/`, {
+          method: "DELETE"
+        });
+        showToast(data.message || "Product delete ho gaya.");
+        await loadAdminProducts();
+      } catch (error) {
+        showToast(error.message || "Product delete nahi ho paya.");
+      }
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      try {
+        const data = await apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/status/`, {
+          method: "POST",
+          body: JSON.stringify({ order_status: status })
+        });
+        showToast(data.message || `Order status updated: ${status}`);
+        await loadAdminOrders();
+      } catch (error) {
+        showToast(error.message || "Order status update nahi ho paya.");
+      }
+    }
+
+    async function updatePaymentStatus(orderId) {
+      try {
+        const data = await apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/status/`, {
+          method: "POST",
+          body: JSON.stringify({ payment_status: "Paid" })
+        });
+        showToast(data.message || "Payment status updated.");
+        await loadAdminOrders();
+      } catch (error) {
+        showToast(error.message || "Payment status update nahi ho paya.");
+      }
+    }
+
+    function safeTextElement(tagName, text, className) {
+        const element = document.createElement(tagName);
+        element.textContent = String(text == null ? "" : text);
+        if (className) element.className = className;
+        return element;
+      }
+
+    function appendModalDetail(body, label, value) {
+        const row = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = `${label}: `;
+        row.append(strong, document.createTextNode(String(value == null ? "" : value)));
+        body.appendChild(row);
+      }
+
+    function openOrderMasterModal(order) {
+        const modal = document.getElementById("orderMasterModal");
+        const body = document.getElementById("modalOrderBody");
+        const title = document.getElementById("modalOrderTitle");
+        const orderId = String(order.order_id || order._id || "");
+        const rider = order.delivery_partner && typeof order.delivery_partner === "object"
+          ? order.delivery_partner
+          : {};
+        const paymentStatus = String(order.payment_status || "Pending");
+
+        title.textContent = `Order ${orderId} • ${formatCurrency(order.total_amount || order.grand_total || order.payable_amount)}`;
+        body.replaceChildren();
+
+        appendModalDetail(body, "Customer", String(order.customer_name || "Customer"));
+        appendModalDetail(body, "Address", String(order.house_address || order.address || "—"));
+        appendModalDetail(body, "Payment", `${order.payment_method || "COD"} — ${paymentStatus}`);
+
+        if (order.delivery_otp) {
+          appendModalDetail(body, "Customer Delivery OTP", String(order.delivery_otp));
+        }
+
+        const verifySection = document.createElement("div");
+        verifySection.className = "master-modal-section";
+        verifySection.appendChild(safeTextElement("strong", "💳 Payment Verification"));
+        const utrInput = document.createElement("input");
+        utrInput.type = "text";
+        utrInput.id = "modalUtrInput";
+        utrInput.placeholder = "UPI UTR / Ref No. (Optional)";
+        utrInput.value = String(order.utr_number || "");
+        const verifyButton = document.createElement("button");
+        verifyButton.type = "button";
+        verifyButton.className = "btn btn-primary";
+        verifyButton.textContent = "✅ Verify & Mark Paid";
+        verifyButton.style.width = "100%";
+        verifyButton.addEventListener("click", () => verifyOrderPayment(orderId, "Paid"));
+        verifySection.append(utrInput, verifyButton);
+
+        const riderSection = document.createElement("div");
+        riderSection.className = "master-modal-section";
+        riderSection.appendChild(safeTextElement("strong", "🛵 Assign / Change Delivery Rider"));
+        const riderNameInput = document.createElement("input");
+        riderNameInput.type = "text";
+        riderNameInput.id = "modalRiderName";
+        riderNameInput.placeholder = "Rider Name";
+        riderNameInput.value = String(rider.name || "");
+        const riderPhoneInput = document.createElement("input");
+        riderPhoneInput.type = "tel";
+        riderPhoneInput.id = "modalRiderPhone";
+        riderPhoneInput.maxLength = 10;
+        riderPhoneInput.inputMode = "numeric";
+        riderPhoneInput.placeholder = "10-digit Rider Mobile";
+        riderPhoneInput.value = String(rider.phone || "");
+        const assignButton = document.createElement("button");
+        assignButton.type = "button";
+        assignButton.className = "btn btn-primary";
+        assignButton.textContent = "🚀 Assign Rider & Dispatch";
+        assignButton.style.width = "100%";
+        assignButton.addEventListener("click", () => assignOrderRider(orderId));
+        riderSection.append(riderNameInput, riderPhoneInput, assignButton);
+
+        body.append(verifySection, riderSection);
+        modal.style.display = "flex";
+        utrInput.focus();
+      }
+
+    function closeOrderModal() {
+        document.getElementById("orderMasterModal").style.display = "none";
+      }
+
+    async function verifyOrderPayment(orderId, status) {
+        const utrInput = document.getElementById("modalUtrInput");
+        try {
+          const data = await apiRequest(
+            `/api/admin/orders/${encodeURIComponent(orderId)}/verify-payment/`,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                payment_status: status,
+                utr_number: utrInput ? utrInput.value.trim() : ""
+              })
+            }
+          );
+          showToast(data.message || "Payment verified.");
+          closeOrderModal();
+          await Promise.all([loadMasterOverview(), loadAdminOrders()]);
+        } catch (error) {
+          showToast(error.message || "Payment verify nahi ho paya.");
+        }
+      }
+
+    async function assignOrderRider(orderId) {
+        const riderName = document.getElementById("modalRiderName").value.trim();
+        const riderPhone = document.getElementById("modalRiderPhone").value.trim();
+        if (!riderName || !/^\d{10}$/.test(riderPhone)) {
+          showToast("Rider name aur valid 10-digit mobile number dalein.");
+          return;
+        }
+        try {
+          const data = await apiRequest(
+            `/api/admin/orders/${encodeURIComponent(orderId)}/assign-rider/`,
+            {
+              method: "POST",
+              body: JSON.stringify({ rider_name: riderName, rider_phone: riderPhone })
+            }
+          );
+          showToast(data.message || "Rider assigned.");
+          closeOrderModal();
+          await Promise.all([loadMasterOverview(), loadAdminOrders()]);
+        } catch (error) {
+          showToast(error.message || "Rider assign nahi ho paya.");
+        }
+      }
+
+    async function loadMasterOverview() {
+        const ridersBox = document.getElementById("ridersSummaryList");
+        try {
+          const data = await apiRequest("/api/admin/overview/");
+          document.getElementById("upiSalesVal").textContent = formatCurrency(data.upi_sales);
+          document.getElementById("codSalesVal").textContent = formatCurrency(data.cod_sales);
+          document.getElementById("lowStockCountVal").textContent =
+            String(data.low_stock_count || 0);
+
+          const riders = Array.isArray(data.riders_summary) ? data.riders_summary : [];
+          ridersBox.replaceChildren();
+          if (!riders.length) {
+            ridersBox.textContent = "Abhi tak kisi rider ne order deliver nahi kiya hai.";
+            return;
+          }
+
+          riders.forEach(rider => {
+            const card = document.createElement("div");
+            card.className = "rider-card";
+            const details = document.createElement("div");
+            const name = safeTextElement("strong", `🛵 ${rider.rider_name || "Rider"}`);
+            const phone = safeTextElement("div", `Phone: ${rider.rider_phone || "—"}`);
+            const summary = safeTextElement(
+              "div",
+              `Delivered: ${rider.delivered_count || 0} • Pending COD: ${formatCurrency(rider.pending_cod_cash)}`
+            );
+            summary.className = "rider-card-details";
+            details.append(name, phone, summary);
+
+            const pendingCash = Number(rider.pending_cod_cash);
+            if (Number.isFinite(pendingCash) && pendingCash > 0) {
+              const settleButton = document.createElement("button");
+              settleButton.type = "button";
+              settleButton.className = "btn btn-primary";
+              settleButton.textContent = `✅ Mark ${formatCurrency(pendingCash)} Received`;
+              settleButton.addEventListener("click", () => settleRiderCash(rider.rider_phone));
+              card.append(details, settleButton);
+            } else {
+              card.append(details, safeTextElement("span", "✔️ All Cash Settled"));
+            }
+            ridersBox.appendChild(card);
           });
-          document.getElementById("ordersMessage").textContent = data.message || "Order update ho gaya.";
-          await loadAdminOrders();
-        } else if (action === "mark-paid" && orderCard) {
-          const orderId = orderCard.dataset.orderId;
-          const data = await apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/status/`, {
+        } catch (error) {
+          ridersBox.textContent = error.message || "Riders data load nahi ho paya.";
+        }
+      }
+
+    async function settleRiderCash(riderPhone) {
+        if (!/^\d{10}$/.test(String(riderPhone || ""))) {
+          showToast("Valid rider phone number nahi hai.");
+          return;
+        }
+        if (!window.confirm(`Confirm karein ki rider ${riderPhone} se poora COD cash receive ho gaya?`)) {
+          return;
+        }
+        try {
+          const data = await apiRequest("/api/admin/riders/settle-cash/", {
             method: "POST",
-            body: JSON.stringify({ payment_status: "Paid" })
+            body: JSON.stringify({ rider_phone: riderPhone })
           });
-          document.getElementById("ordersMessage").textContent = data.message || "Payment status update ho gaya.";
-          await loadAdminOrders();
-        } else if (action === "save-product" && productRow) {
-          const productId = productRow.dataset.productId;
-          const payload = {
-            price: productRow.querySelector(".product-price").value,
-            stock: productRow.querySelector(".product-stock").value
-          };
-          const data = await apiRequest(`/api/admin/products/${encodeURIComponent(productId)}/`, {
-            method: "PUT",
+          showToast(data.message || "COD cash settled.");
+          await loadMasterOverview();
+        } catch (error) {
+          showToast(error.message || "COD settlement nahi ho paya.");
+        }
+      }
+
+    async function loadStoreSettings() {
+        const message = document.getElementById("settingsMessage");
+        try {
+          const data = await apiRequest("/api/admin/settings/");
+          const settings = data.settings || {};
+          const coupons = settings.coupons || {};
+          const min50 = coupons.MIN50 || {};
+          const free10 = coupons.FREE10 || {};
+          document.getElementById("cfgStoreOpen").value = String(settings.store_open !== false);
+          document.getElementById("cfgRadius").value =
+            String(settings.max_radius_km == null ? 5 : settings.max_radius_km);
+          document.getElementById("cfgDeliveryFee").value =
+            String(settings.delivery_charge == null ? 15 : settings.delivery_charge);
+          document.getElementById("cfgFreeAbove").value =
+            String(settings.free_delivery_above == null ? 199 : settings.free_delivery_above);
+          document.getElementById("cfgTopDealsPercent").value =
+            String(settings.top_deals_percent == null ? 40 : settings.top_deals_percent);
+          document.getElementById("cpnMin50Active").checked = min50.active !== false;
+          document.getElementById("cpnMin50Disc").value =
+            String(min50.discount == null ? 50 : min50.discount);
+          document.getElementById("cpnMin50Min").value =
+            String(min50.min_order == null ? 199 : min50.min_order);
+          document.getElementById("cpnFree10Active").checked = free10.active !== false;
+          document.getElementById("cpnFree10Disc").value =
+            String(free10.discount == null ? 10 : free10.discount);
+          document.getElementById("cpnFree10Min").value =
+            String(free10.min_order == null ? 99 : free10.min_order);
+          message.textContent = "";
+          message.classList.remove("error");
+        } catch (error) {
+          message.textContent = error.message || "Store settings load nahi ho paye.";
+          message.classList.add("error");
+        }
+      }
+
+    async function saveStoreSettings() {
+        const message = document.getElementById("settingsMessage");
+        const payload = {
+          store_open: document.getElementById("cfgStoreOpen").value === "true",
+          max_radius_km: Number(document.getElementById("cfgRadius").value),
+          delivery_charge: Number(document.getElementById("cfgDeliveryFee").value),
+          free_delivery_above: Number(document.getElementById("cfgFreeAbove").value),
+          top_deals_percent: Number(document.getElementById("cfgTopDealsPercent").value),
+          coupons: {
+            MIN50: {
+              active: document.getElementById("cpnMin50Active").checked,
+              discount: Number(document.getElementById("cpnMin50Disc").value),
+              min_order: Number(document.getElementById("cpnMin50Min").value)
+            },
+            FREE10: {
+              active: document.getElementById("cpnFree10Active").checked,
+              discount: Number(document.getElementById("cpnFree10Disc").value),
+              min_order: Number(document.getElementById("cpnFree10Min").value)
+            }
+          }
+        };
+        if (!Number.isFinite(payload.max_radius_km) ||
+            !Number.isFinite(payload.delivery_charge) ||
+            !Number.isFinite(payload.free_delivery_above) ||
+            !Number.isFinite(payload.top_deals_percent)) {
+          message.textContent = "Valid store numbers dalein.";
+          message.classList.add("error");
+          return;
+        }
+        try {
+          const data = await apiRequest("/api/admin/settings/", {
+            method: "POST",
             body: JSON.stringify(payload)
           });
-          document.getElementById("productsMessage").textContent = data.message || "Product update ho gaya.";
-          await loadAdminProducts();
-        } else if (action === "delete-product" && productRow) {
-          if (!window.confirm("Kya aap sach mein is product ko delete karna chahte hain?")) return;
-          const productId = productRow.dataset.productId;
-          const data = await apiRequest(`/api/admin/products/${encodeURIComponent(productId)}/`, {
-            method: "DELETE"
-          });
-          document.getElementById("productsMessage").textContent = data.message || "Product delete ho gaya.";
-          await loadAdminProducts();
+          message.textContent = data.message || "Settings saved.";
+          message.classList.remove("error");
+          await loadStoreSettings();
+        } catch (error) {
+          message.textContent = error.message || "Settings save nahi ho paye.";
+          message.classList.add("error");
         }
-      } catch (error) {
-        const message = orderCard
-          ? document.getElementById("ordersMessage")
-          : document.getElementById("productsMessage");
-        message.textContent = error.message || "Request complete nahi ho payi.";
-        message.classList.add("error");
-      }
     }
 
     document.getElementById("loginForm").addEventListener("submit", loginAdmin);
-    document.getElementById("productForm").addEventListener("submit", addNewProduct);
+    document.getElementById("addProductForm").addEventListener("submit", handleAddProduct);
+    document.getElementById("searchProduct").addEventListener("input", renderProducts);
+    document.getElementById("orderSpeedFilter").addEventListener("change", renderOrders);
     document.addEventListener("click", event => {
       const button = event.target.closest("button");
       if (!button) return;
       if (button.dataset.action === "logout") logoutAdmin();
-      else if (button.dataset.action === "refresh") refreshAllData();
+      else if (button.dataset.action === "refresh") loadDashboard();
+      else if (button.dataset.action === "refresh-overview") loadMasterOverview();
+      else if (button.dataset.action === "save-settings") saveStoreSettings();
+      else if (button.dataset.action === "close-order-modal") closeOrderModal();
+      else if (button.dataset.action === "show-products") switchExtraTab("products");
       else if (button.dataset.tab) switchTab(button.dataset.tab);
-      else if (button.dataset.action) handleDashboardAction(button);
     });
-
-    window.addEventListener("DOMContentLoaded", () => {
-      if (sessionStorage.getItem(ADMIN_TOKEN_KEY)) showDashboard();
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeOrderModal();
     });
   </script>
 </body>

@@ -1,4 +1,6 @@
 import os
+import certifi
+import re
 from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
@@ -8,7 +10,45 @@ from pymongo import MongoClient
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 MONGO_URI = os.getenv("MONGO_URI")
-MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "min_card_db")
+MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "min_cart_db")
+
+
+def _get_nested_value(document, key):
+    value = document
+    for part in key.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
+
+
+def _matches_query(document, query):
+    if "$or" in (query or {}):
+        alternatives = query["$or"]
+        if not any(_matches_query(document, condition) for condition in alternatives):
+            return False
+        remaining = {key: value for key, value in query.items() if key != "$or"}
+        return _matches_query(document, remaining)
+    if "$and" in (query or {}):
+        conditions = query["$and"]
+        if not all(_matches_query(document, condition) for condition in conditions):
+            return False
+        remaining = {key: value for key, value in query.items() if key != "$and"}
+        return _matches_query(document, remaining)
+    for key, expected in (query or {}).items():
+        actual = _get_nested_value(document, key)
+        if isinstance(expected, dict):
+            if "$in" in expected and actual not in expected["$in"]:
+                return False
+            if "$ne" in expected and actual == expected["$ne"]:
+                return False
+            if "$regex" in expected and (
+                actual is None or re.search(expected["$regex"], str(actual)) is None
+            ):
+                return False
+        elif actual != expected:
+            return False
+    return True
 
 
 class _MemoryInsertOneResult:
@@ -28,20 +68,20 @@ class _MemoryCollection:
     def find_one(self, query=None, projection=None):
         query = query or {}
         for document in self._documents:
-            if all(document.get(key) == value for key, value in query.items()):
+            if _matches_query(document, query):
                 return deepcopy(document)
         return None
 
     def delete_one(self, query):
         for index, document in enumerate(self._documents):
-            if all(document.get(key) == value for key, value in query.items()):
+            if _matches_query(document, query):
                 del self._documents[index]
                 return type("_MemoryDeleteResult", (), {"deleted_count": 1})()
         return type("_MemoryDeleteResult", (), {"deleted_count": 0})()
 
     def update_one(self, query, update, upsert=False):
         for index, document in enumerate(self._documents):
-            if all(document.get(key) == value for key, value in query.items()):
+            if _matches_query(document, query):
                 set_values = update.get("$set", {})
                 inc_values = update.get("$inc", {})
                 push_values = update.get("$push", {})
@@ -70,12 +110,25 @@ class _MemoryCollection:
             )()
         return type("_MemoryUpdateResult", (), {"matched_count": 0, "modified_count": 0})()
 
+    def update_many(self, query, update):
+        modified_count = 0
+        for document in self._documents:
+            if all(document.get(key) == value for key, value in query.items()):
+                for key, value in update.get("$set", {}).items():
+                    document[key] = deepcopy(value)
+                modified_count += 1
+        return type(
+            "_MemoryUpdateResult",
+            (),
+            {"matched_count": modified_count, "modified_count": modified_count},
+        )()
+
     def find(self, query=None, projection=None):
         query = query or {}
         documents = [
             document
             for document in self._documents
-            if all(document.get(key) == value for key, value in query.items())
+            if _matches_query(document, query)
         ]
 
         if projection is None:
@@ -133,12 +186,18 @@ orders_collection = _MemoryCollection()
 users_collection = _MemoryCollection()
 shops_collection = _MemoryCollection()
 delivery_collection = _MemoryCollection()
+settings_collection = _MemoryCollection()
 
 try:
     if not MONGO_URI:
         raise RuntimeError("MONGO_URI environment variable is not configured")
 
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+    client = MongoClient(
+        MONGO_URI,
+        serverSelectionTimeoutMS=5000,
+        tls=True,
+        tlsCAFile=certifi.where(),
+    )
     client.admin.command("ping")
     db = client[MONGO_DB_NAME]
     mongo_connected = True
@@ -147,6 +206,7 @@ try:
     users_collection = db["users"]
     shops_collection = db["shops"]
     delivery_collection = db["delivery_partners"]
+    settings_collection = db["store_settings"]
 
     print("MongoDB Atlas se safaltapoorvak jud gaya!")
 except Exception as e:
@@ -161,7 +221,9 @@ except Exception as e:
     users_collection = _MemoryCollection()
     shops_collection = _MemoryCollection()
     delivery_collection = _MemoryCollection()
+    settings_collection = _MemoryCollection()
 
 products_col = products_collection
 orders_col = orders_collection
 users_col = users_collection
+settings_col = settings_collection

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Min-cart Retailer Shop Panel</title>
+  <style>
+    :root {
+      --green: #0c831f;
+      --green-dark: #065f46;
+      --amber: #f59e0b;
+      --blue: #2563eb;
+      --red: #dc2626;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: var(--text); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    input:focus, select:focus, button:focus-visible {
+      outline: 2px solid #86efac;
+      outline-offset: 2px;
+    }
+    .hidden { display: none !important; }
+    .center-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .card {
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    .login-card { width: 100%; max-width: 390px; }
+    .topbar {
+      background: var(--green-dark);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-actions, .topbar-brand, .tabs, .stock-actions,
+    .card-head, .card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .container { max-width: 980px; margin: 18px auto; padding: 0 16px; }
+    input[type="password"], input[type="text"], input[type="number"] {
+      padding: 9px 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .btn {
+      padding: 8px 13px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-amber { background: var(--amber); color: #111827; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-gray { background: #e5e7eb; color: #1f2937; }
+    .btn-red { background: var(--red); color: #fff; }
+    .tabs { margin-bottom: 16px; }
+    .tab-btn {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .tab-btn.active { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+    .check-item input { width: 18px; height: 18px; accent-color: var(--green); }
+    .check-item.checked {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      text-decoration: line-through;
+      color: var(--green-dark);
+    }
+    .stock-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .error { color: #b91c1c; }
+    .notice { min-height: 20px; font-size: 13px; }
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #4b5563;
+      margin-bottom: 12px;
+    }
+    .issue-box {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 100;
+      max-width: min(360px, calc(100vw - 32px));
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      display: none;
+    }
+    @media (max-width: 560px) {
+      .topbar { align-items: flex-start; }
+      .topbar-actions { width: 100%; }
+      .container { padding: 0 10px; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="shopLoginWrap" class="center-wrap">
+    <div class="card login-card">
+      <h2>🏪 Min-cart Shop Panel</h2>
+      <p class="muted">Orders pack karne, stock manage karne aur store status control karne ke liye Shop Password dalein.</p>
+      <input type="password" id="shopPass" autocomplete="current-password" style="width:100%; margin-bottom:12px;" placeholder="Shop Staff Password">
+      <button type="button" id="loginShopBtn" class="btn btn-green" style="width:100%;">Open Min-cart Station</button>
+      <p id="shopErr" class="notice error" role="alert"></p>
+    </div>
+  </div>
+
+  <div id="shopDashWrap" class="hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <strong>🏪 Min-cart Packing Station</strong>
+        <button type="button" id="storeStatusBtn" class="btn btn-green">🟢 Store OPEN</button>
+      </div>
+      <div class="topbar-actions">
+        <span id="lastSyncText" class="muted" style="color:#fff;"></span>
+        <button type="button" id="soundToggleBtn" class="btn btn-gray">🔔 Sound ON</button>
+        <button type="button" id="refreshBtn" class="btn btn-gray">🔄 Refresh</button>
+        <button type="button" id="logoutBtn" class="btn btn-red">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="tabs" aria-label="Shop sections">
+        <button type="button" id="tab-topack" class="tab-btn active" data-tab="topack">📦 To Pack (<span id="cntToPack">0</span>)</button>
+        <button type="button" id="tab-packed" class="tab-btn" data-tab="packed">🛵 Waiting for Rider (<span id="cntPacked">0</span>)</button>
+        <button type="button" id="tab-handover" class="tab-btn" data-tab="handover">✅ Handed Over Today (<span id="cntHandover">0</span>)</button>
+        <button type="button" id="tab-stock" class="tab-btn" data-tab="stock">📋 Stock &amp; Inventory</button>
+      </nav>
+
+      <div class="status-line">
+        <span id="queueStatus">Queue live</span>
+        <span id="lastRefresh">Last refresh: --</span>
+      </div>
+
+      <section id="sec-topack"></section>
+      <section id="sec-packed" class="hidden"></section>
+      <section id="sec-handover" class="hidden"></section>
+      <section id="sec-stock" class="hidden">
+        <div class="card stock-row">
+          <input type="text" id="stockSearchInput" style="flex:1; min-width:200px;" placeholder="🔍 Product naam ya category search karein">
+          <select id="stockFilterSelect" style="padding:9px; border-radius:8px; border:1px solid #d1d5db;">
+            <option value="all">Sabhi Items</option>
+            <option value="low">Low Stock (≤ 5)</option>
+            <option value="out">Out of Stock</option>
+          </select>
+        </div>
+        <div id="shopStockList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="shopToast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const SHOP_TOKEN_KEY = "mincart_shop_token";
+    let shopPoll = null;
+    let soundEnabled = true;
+    let knownToPackIds = null;
+    let allProducts = [];
+    let cachedOrdersMap = new Map();
+    let toastTimeout = null;
+
+    function createElement(tagName, options = {}) {
+      const element = document.createElement(tagName);
+      if (options.className) element.className = options.className;
+      if (options.text !== undefined) element.textContent = String(options.text);
+      if (options.type) element.type = options.type;
+      if (options.disabled) element.disabled = true;
+      return element;
+    }
+
+    function createButton(text, className, onClick) {
+      const button = createElement("button", { type: "button", className, text });
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("shopToast");
+      toast.textContent = message;
+      toast.style.display = "block";
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.style.display = "none";
+      }, 3200);
+    }
+
+    function getShopToken() {
+      return sessionStorage.getItem(SHOP_TOKEN_KEY) || "";
+    }
+
+    function shopHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${getShopToken()}`
+      };
+    }
+
+    async function apiFetch(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        credentials: "same-origin",
+        headers: {
+          ...(options.headers || {}),
+          "Accept": "application/json"
+        }
+      });
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        throw new Error("Server ne invalid response diya.");
+      }
+      const data = await response.json();
+      if (response.status === 401) {
+        logoutShop();
+        throw new Error(data.message || "Shop session expire ho gaya.");
+      }
+      if (!response.ok || data.success === false) {
+        throw new Error(data.message || "Request complete nahi ho payi.");
+      }
+      return data;
+    }
+
+    function playNewOrderBeep() {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const context = new AudioContextClass();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(880, context.currentTime);
+        oscillator.frequency.setValueAtTime(1100, context.currentTime + .15);
+        gain.gain.setValueAtTime(.2, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .45);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + .45);
+        oscillator.addEventListener("ended", () => context.close(), { once: true });
+      } catch (error) {
+        console.warn("Sound alert unavailable.", error);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent =
+        soundEnabled ? "🔔 Sound ON" : "🔕 Muted";
+      if (soundEnabled) playNewOrderBeep();
+    }
+
+    function getOrderAgeText(createdAt) {
+      if (!createdAt) return "";
+      const parsed = new Date(String(createdAt).replace(" ", "T"));
+      if (!Number.isFinite(parsed.getTime())) return String(createdAt);
+      const minutes = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 60000));
+      if (minutes < 60) return `${minutes} min ago`;
+      const hours = Math.floor(minutes / 60);
+      return `${hours}h ${minutes % 60}m ago`;
+    }
+
+    async function loginShop() {
+      const password = document.getElementById("shopPass").value;
+      const error = document.getElementById("shopErr");
+      error.textContent = "";
+      try {
+        const data = await apiFetch("/api/shop/login/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        sessionStorage.setItem(SHOP_TOKEN_KEY, data.token);
+        startShopDash();
+      } catch (loginError) {
+        error.textContent = loginError.message || "Could not connect to server.";
+      }
+    }
+
+    function logoutShop() {
+      sessionStorage.removeItem(SHOP_TOKEN_KEY);
+      if (shopPoll) clearInterval(shopPoll);
+      shopPoll = null;
+      document.getElementById("shopDashWrap").classList.add("hidden");
+      document.getElementById("shopLoginWrap").classList.remove("hidden");
+    }
+
+    function startShopDash() {
+      document.getElementById("shopLoginWrap").classList.add("hidden");
+      document.getElementById("shopDashWrap").classList.remove("hidden");
+      loadShopData();
+      if (shopPoll) clearInterval(shopPoll);
+      shopPoll = setInterval(loadShopOrders, 12000);
+    }
+
+    function switchTab(tabName) {
+      ["topack", "packed", "handover", "stock"].forEach(name => {
+        document.getElementById(`sec-${name}`).classList.toggle("hidden", name !== tabName);
+        document.getElementById(`tab-${name}`).classList.toggle("active", name === tabName);
+      });
+    }
+
+    async function loadShopData() {
+      await Promise.all([loadShopOrders(), loadShopProducts()]);
+      document.getElementById("lastRefresh").textContent =
+        `Last refresh: ${new Date().toLocaleString("en-IN")}`;
+    }
+
+    async function toggleStoreStatus() {
+      try {
+        const data = await apiFetch("/api/shop/store-toggle/", {
+          method: "POST",
+          headers: shopHeaders()
+        });
+        updateStoreButtonUI(data.is_open);
+        showToast(data.message || "Store status updated.");
+      } catch (error) {
+        showToast(error.message || "Store status update nahi ho paya.");
+      }
+    }
+
+    function updateStoreButtonUI(isOpen) {
+      const button = document.getElementById("storeStatusBtn");
+      button.className = `btn ${isOpen ? "btn-green" : "btn-red"}`;
+      button.textContent = isOpen ? "🟢 Store OPEN" : "🔴 Store CLOSED";
+    }
+
+    async function loadShopOrders() {
+      const queueStatus = document.getElementById("queueStatus");
+      try {
+        const data = await apiFetch("/api/shop/orders/", {
+          headers: shopHeaders()
+        });
+        const toPack = Array.isArray(data.to_pack) ? data.to_pack : [];
+        const packed = Array.isArray(data.packed) ? data.packed : [];
+        const handedOver = Array.isArray(data.handed_over) ? data.handed_over : [];
+        updateStoreButtonUI(Boolean(data.is_open));
+        document.getElementById("lastSyncText").textContent =
+          `Sync: ${new Date().toLocaleTimeString("en-IN")}`;
+
+        const currentIds = new Set(toPack.map(order => String(order.order_id || "")));
+        if (knownToPackIds) {
+          for (const id of currentIds) {
+            if (!knownToPackIds.has(id)) {
+              playNewOrderBeep();
+              break;
+            }
+          }
+        }
+        knownToPackIds = currentIds;
+
+        cachedOrdersMap.clear();
+        [...toPack, ...packed, ...handedOver].forEach(order => {
+          cachedOrdersMap.set(String(order.order_id || ""), order);
+        });
+
+        document.getElementById("cntToPack").textContent = String(toPack.length);
+        document.getElementById("cntPacked").textContent = String(packed.length);
+        document.getElementById("cntHandover").textContent = String(handedOver.length);
+        queueStatus.textContent = `${toPack.length} order(s) pending`;
+
+        renderToPack(toPack);
+        renderPacked(packed);
+        renderHandedOver(handedOver);
+      } catch (error) {
+        queueStatus.textContent = error.message || "Orders load nahi ho paye.";
+      }
+    }
+
+    function createEmptyCard(message) {
+      const card = createElement("div", { className: "card", text: message });
+      return card;
+    }
+
+    function createOrderCard(order, accentColor) {
+      const card = createElement("div", { className: "card" });
+      card.style.borderLeft = `5px solid ${accentColor}`;
+      const head = createElement("div", { className: "card-head" });
+      const title = createElement("strong", {
+        text: `${order.order_id || "Order"} • ${order.customer_name || "Customer"}`
+      });
+      head.appendChild(title);
+      card.appendChild(head);
+      return card;
+    }
+
+    function renderToPack(orders) {
+      const box = document.getElementById("sec-topack");
+      box.replaceChildren();
+      if (!orders.length) {
+        box.appendChild(createEmptyCard("🎉 Abhi koi naya order pack karne ke liye pending nahi hai."));
+        return;
+      }
+
+      orders.forEach(order => {
+        const orderId = String(order.order_id || "");
+        const card = createOrderCard(order, "#f59e0b");
+        const age = createElement("span", {
+          className: "badge",
+          text: `⏱️ ${getOrderAgeText(order.created_at)}`
+        });
+        age.style.background = "#fef3c7";
+        age.style.color = "#92400e";
+        card.firstElementChild.appendChild(age);
+
+        const payment = createElement("span", {
+          className: "badge",
+          text: `${order.payment_method || "COD"} • ₹${order.total_amount || 0}`
+        });
+        payment.style.background = "#e0f2fe";
+        payment.style.color = "#075985";
+        card.firstElementChild.appendChild(payment);
+
+        if (order.shop_issue) {
+          card.appendChild(createElement("div", {
+            className: "issue-box",
+            text: `⚠️ Reported Issue: ${order.shop_issue}`
+          }));
+        }
+
+        card.appendChild(createElement("div", {
+          className: "muted",
+          text: "Sabhi items bag mein daal kar tick karein:"
+        }));
+
+        const checklist = createElement("div");
+        const checkboxes = [];
+        (Array.isArray(order.items) ? order.items : []).forEach((item, index) => {
+          const label = createElement("label", { className: "check-item" });
+          const checkbox = createElement("input", { type: "checkbox" });
+          const name = createElement("span", {
+            text: String(item.name || "Item")
+          });
+          name.style.flex = "1";
+          name.style.fontWeight = "600";
+          const quantity = createElement("span", {
+            text: `× ${item.qty == null ? item.quantity || 1 : item.qty}`
+          });
+          quantity.style.fontWeight = "800";
+          checkbox.addEventListener("change", () => {
+            label.classList.toggle("checked", checkbox.checked);
+            updatePackButtonState(card, orderId);
+          });
+          checkboxes.push(checkbox);
+          label.append(checkbox, name, quantity);
+          checklist.appendChild(label);
+        });
+        card.appendChild(checklist);
+
+        const actions = createElement("div", { className: "card-actions" });
+        const checkAll = createButton("☑️ Check All", "btn btn-gray", () => {
+          checkboxes.forEach((checkbox, index) => {
+            checkbox.checked = true;
+            checkbox.parentElement.classList.add("checked");
+          });
+          updatePackButtonState(card, orderId);
+        });
+        const reportIssue = createButton("⚠️ Item Issue", "btn btn-amber", () => {
+          reportOrderIssue(orderId);
+        });
+        const packButton = createButton("✅ Mark as Packed", "btn btn-green", () => {
+          markPacked(orderId);
+        });
+        packButton.disabled = true;
+        actions.append(checkAll, reportIssue, packButton);
+        card.appendChild(actions);
+        card.dataset.orderId = orderId;
+        box.appendChild(card);
+      });
+    }
+
+    function updatePackButtonState(card, orderId) {
+      const checkboxes = Array.from(card.querySelectorAll('input[type="checkbox"]'));
+      const allChecked = checkboxes.length > 0 && checkboxes.every(box => box.checked);
+      const packButton = Array.from(card.querySelectorAll("button")).find(button =>
+        button.textContent.includes("Mark as Packed")
+      );
+      if (packButton) packButton.disabled = !allChecked;
+    }
+
+    async function markPacked(orderId) {
+      try {
+        const data = await apiFetch(
+          `/api/shop/orders/${encodeURIComponent(orderId)}/pack/`,
+          { method: "POST", headers: shopHeaders() }
+        );
+        showToast(data.message || "Order packed.");
+        await loadShopOrders();
+      } catch (error) {
+        showToast(error.message || "Order pack nahi ho paya.");
+      }
+    }
+
+    async function reportOrderIssue(orderId) {
+      const note = window.prompt("Kaunsa item missing ya out-of-stock hai? Short note likhein:");
+      if (!note || !note.trim()) return;
+      try {
+        const data = await apiFetch(
+          `/api/shop/orders/${encodeURIComponent(orderId)}/issue/`,
+          {
+            method: "POST",
+            headers: shopHeaders(),
+            body: JSON.stringify({ issue_note: note.trim() })
+          }
+        );
+        showToast(data.message || "Issue saved.");
+        await loadShopOrders();
+      } catch (error) {
+        showToast(error.message || "Issue save nahi ho paya.");
+      }
+    }
+
+    function renderPacked(orders) {
+      const box = document.getElementById("sec-packed");
+      box.replaceChildren();
+      if (!orders.length) {
+        box.appendChild(createEmptyCard("Abhi koi packed parcel rider pickup ke liye pending nahi hai."));
+        return;
+      }
+
+      orders.forEach(order => {
+        const card = createOrderCard(order, "#0c831f");
+        const status = createElement("span", {
+          className: "badge",
+          text: "Packed • Waiting for Rider"
+        });
+        status.style.background = "#dcfce7";
+        status.style.color = "#166534";
+        card.firstElementChild.appendChild(status);
+        const items = (Array.isArray(order.items) ? order.items : [])
+          .map(item => `${item.name || "Item"} × ${item.qty || item.quantity || 1}`)
+          .join(", ");
+        card.appendChild(createElement("div", { text: items || "—" }));
+        const footer = createElement("div", { className: "card-actions" });
+        footer.appendChild(createElement("span", {
+          className: "muted",
+          text: `Packed at: ${order.packed_at || order.created_at || "—"}`
+        }));
+        const printButton = createButton("🖨️ Print Packing Slip", "btn btn-blue", () => {
+          printPackingSlip(String(order.order_id || ""));
+        });
+        footer.appendChild(printButton);
+        card.appendChild(footer);
+        box.appendChild(card);
+      });
+    }
+
+    function renderHandedOver(orders) {
+      const box = document.getElementById("sec-handover");
+      box.replaceChildren();
+      if (!orders.length) {
+        box.appendChild(createEmptyCard("Aaj abhi tak koi order rider ko handover nahi hua hai."));
+        return;
+      }
+
+      orders.forEach(order => {
+        const card = createOrderCard(order, "#2563eb");
+        const isDelivered = order.order_status === "Delivered";
+        const status = createElement("span", {
+          className: "badge",
+          text: String(order.order_status || "Out for Delivery")
+        });
+        status.style.background = isDelivered ? "#dcfce7" : "#dbeafe";
+        status.style.color = isDelivered ? "#166534" : "#1e40af";
+        card.firstElementChild.appendChild(status);
+        const rider = order.delivery_partner || {};
+        card.appendChild(createElement("div", {
+          text: `🛵 Rider: ${rider.name || "Assigned"} (${rider.phone || "-"}) • Payment: ${order.payment_method || "COD"} (₹${order.total_amount || 0})`
+        }));
+        box.appendChild(card);
+      });
+    }
+
+    function printPackingSlip(orderId) {
+      const order = cachedOrdersMap.get(orderId);
+      if (!order) return;
+      const printWindow = window.open("", "_blank", "width=380,height=520");
+      if (!printWindow) {
+        showToast("Popup blocked. Browser popup allow karein.");
+        return;
+      }
+      printWindow.document.title = `Min-cart Slip - ${orderId}`;
+      const style = printWindow.document.createElement("style");
+      style.textContent = "body{font-family:monospace;padding:14px;width:300px}table{width:100%;border-collapse:collapse;margin:10px 0}td{padding:4px 0;border-bottom:1px dashed #999}";
+      printWindow.document.head.appendChild(style);
+      const body = printWindow.document.body;
+      const heading = printWindow.document.createElement("h3");
+      heading.textContent = "MIN-CART PACKING SLIP";
+      heading.style.textAlign = "center";
+      const orderText = printWindow.document.createElement("p");
+      orderText.textContent = `Order: ${orderId}`;
+      const customer = printWindow.document.createElement("div");
+      customer.textContent = `Customer: ${order.customer_name || "Customer"}`;
+      const address = printWindow.document.createElement("div");
+      address.textContent = `Address: ${order.house_address || order.address || ""}`;
+      const table = printWindow.document.createElement("table");
+      (Array.isArray(order.items) ? order.items : []).forEach(item => {
+        const row = printWindow.document.createElement("tr");
+        const name = printWindow.document.createElement("td");
+        name.textContent = String(item.name || "Item");
+        const qty = printWindow.document.createElement("td");
+        qty.textContent = `× ${item.qty || item.quantity || 1}`;
+        qty.style.textAlign = "right";
+        row.append(name, qty);
+        table.appendChild(row);
+      });
+      const total = printWindow.document.createElement("div");
+      total.textContent = `Total: ₹${order.total_amount || 0} (${order.payment_method || "COD"})`;
+      body.append(heading, orderText, customer, address, table, total);
+      setTimeout(() => printWindow.print(), 100);
+    }
+
+    async function loadShopProducts() {
+      try {
+        const data = await apiFetch("/api/products/");
+        allProducts = Array.isArray(data.products) ? data.products : [];
+        renderProductsList();
+      } catch (error) {
+        document.getElementById("shopStockList").replaceChildren(
+          createEmptyCard(error.message || "Products load nahi ho paye.")
+        );
+      }
+    }
+
+    function renderProductsList() {
+      const box = document.getElementById("shopStockList");
+      box.replaceChildren();
+      const query = document.getElementById("stockSearchInput").value.trim().toLowerCase();
+      const filter = document.getElementById("stockFilterSelect").value;
+      const filtered = allProducts.filter(product => {
+        const matchQuery = !query ||
+          String(product.name || "").toLowerCase().includes(query) ||
+          String(product.category || "").toLowerCase().includes(query);
+        const stock = Number(product.stock || 0);
+        if (!matchQuery) return false;
+        if (filter === "out") return !product.in_stock || stock <= 0;
+        if (filter === "low") return product.in_stock && stock > 0 && stock <= 5;
+        return true;
+      });
+
+      if (!filtered.length) {
+        box.appendChild(createEmptyCard("Is filter mein koi product nahi mila."));
+        return;
+      }
+
+      filtered.forEach(product => {
+        const productId = String(product.product_id || product._id || "");
+        const stock = Number(product.stock || 0);
+        const card = createElement("div", { className: "card stock-row" });
+        const details = createElement("div");
+        details.appendChild(createElement("strong", { text: product.name || "Unnamed product" }));
+        details.appendChild(createElement("span", {
+          text: ` (${product.category || "Other"})`
+        }));
+        details.appendChild(createElement("div", {
+          className: "muted",
+          text: `Price: ₹${product.price || 0} • Current Stock: ${stock}`
+        }));
+
+        const actions = createElement("div", { className: "stock-actions" });
+        const input = createElement("input", { type: "number" });
+        input.min = "0";
+        input.max = "10000";
+        input.value = String(stock);
+        input.style.width = "80px";
+        const save = createButton("Save Qty", "btn btn-blue", () => {
+          saveExactStock(productId, input.value);
+        });
+        const toggle = createButton(
+          product.in_stock ? "In Stock" : "Out of Stock",
+          `btn ${product.in_stock ? "btn-green" : "btn-red"}`,
+          () => quickToggleStock(productId)
+        );
+        actions.append(input, save, toggle);
+        card.append(details, actions);
+        box.appendChild(card);
+      });
+    }
+
+    async function saveExactStock(productId, value) {
+      const stock = Number.parseInt(value, 10);
+      if (!Number.isInteger(stock) || stock < 0 || stock > 10000) {
+        showToast("0 ya usse bada sahi stock number dalein.");
+        return;
+      }
+      try {
+        const data = await apiFetch(
+          `/api/shop/products/${encodeURIComponent(productId)}/stock/`,
+          {
+            method: "POST",
+            headers: shopHeaders(),
+            body: JSON.stringify({ stock })
+          }
+        );
+        showToast(data.message || "Stock updated.");
+        await loadShopProducts();
+      } catch (error) {
+        showToast(error.message || "Stock update nahi ho paya.");
+      }
+    }
+
+    async function quickToggleStock(productId) {
+      try {
+        const data = await apiFetch(
+          `/api/shop/products/${encodeURIComponent(productId)}/stock/`,
+          { method: "POST", headers: shopHeaders() }
+        );
+        showToast(data.message || "Stock updated.");
+        await loadShopProducts();
+      } catch (error) {
+        showToast(error.message || "Stock update nahi ho paya.");
+      }
+    }
+
+    document.getElementById("loginShopBtn").addEventListener("click", loginShop);
+    document.getElementById("shopPass").addEventListener("keydown", event => {
+      if (event.key === "Enter") loginShop();
+    });
+    document.getElementById("storeStatusBtn").addEventListener("click", toggleStoreStatus);
+    document.getElementById("soundToggleBtn").addEventListener("click", toggleSound);
+    document.getElementById("refreshBtn").addEventListener("click", loadShopData);
+    document.getElementById("logoutBtn").addEventListener("click", logoutShop);
+    document.getElementById("stockSearchInput").addEventListener("input", renderProductsList);
+    document.getElementById("stockFilterSelect").addEventListener("change", renderProductsList);
+    document.querySelectorAll("[data-tab]").forEach(button => {
+      button.addEventListener("click", () => switchTab(button.dataset.tab));
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (getShopToken()) startShopDash();
+    });
+  </script>
+</body>
+</html>

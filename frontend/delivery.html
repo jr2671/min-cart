@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Min-cart Rider App</title>
+  <style>
+    :root {
+      --green: #0c831f;
+      --green-dark: #065f46;
+      --orange: #d97706;
+      --red: #dc2626;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: var(--ink); }
+    button, input { font: inherit; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .login-card, .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+    .login-card { width: 100%; max-width: 390px; padding: 24px; }
+    .logo { font-size: 36px; text-align: center; margin-bottom: 8px; }
+    h1, h2, h3 { margin-top: 0; }
+    .subtext { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    label { display: block; font-size: 12px; font-weight: 700; margin: 12px 0 6px; }
+    input { width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 12px; background: #fff; }
+    input:focus { outline: 2px solid #86efac; border-color: var(--green); }
+    .btn { border: 0; border-radius: 10px; padding: 11px 14px; font-weight: 800; cursor: pointer; }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #1f2937; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .topbar { position: sticky; top: 0; z-index: 10; background: var(--green-dark); color: #fff; padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .rider-name { font-size: 12px; opacity: .85; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .top-actions .btn { padding: 8px 10px; font-size: 12px; }
+    .container { max-width: 620px; margin: 0 auto; padding: 14px; }
+    .time-strip { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; color: #065f46; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tabs .btn { width: 100%; }
+    .tab-active { background: var(--green); color: #fff; }
+    .tab-inactive { background: #e5e7eb; color: #374151; }
+    .card { padding: 16px; margin-bottom: 12px; }
+    .order-card { border-left: 5px solid var(--orange); }
+    .active-card { border-left-color: var(--green); }
+    .order-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .order-id { font-weight: 900; }
+    .badge { background: #fffbeb; color: #92400e; border-radius: 999px; padding: 5px 8px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .badge-active { background: #dcfce7; color: #166534; }
+    .details { font-size: 13px; line-height: 1.55; color: #374151; margin-top: 10px; }
+    .details strong { color: var(--ink); }
+    .item-list { margin-top: 8px; color: #4b5563; font-size: 12px; }
+    .actions { display: grid; gap: 8px; margin-top: 14px; }
+    .actions .btn { width: 100%; }
+    .route-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .route-actions a { text-decoration: none; text-align: center; }
+    .otp-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .otp-row input { text-align: center; letter-spacing: 5px; font-weight: 900; }
+    .cod-check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 8px 0; }
+    .cod-check input { width: auto; margin: 0; }
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; }
+    .error { color: var(--red); font-size: 13px; margin-top: 10px; }
+    .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #111827; color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 13px; max-width: calc(100% - 28px); display: none; z-index: 30; }
+    @media (min-width: 680px) {
+      .container { padding: 20px; }
+      .actions { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loginWrap" class="login-wrap">
+    <div class="login-card">
+      <div class="logo">🛵</div>
+      <h1 style="text-align:center; font-size:22px;">Min-cart Rider</h1>
+      <p class="subtext" style="text-align:center;">Delivery duty start karne ke liye apna naam, mobile number aur PIN dalein.</p>
+      <label for="riderName">Rider Name</label>
+      <input id="riderName" autocomplete="name" placeholder="Your name" />
+      <label for="riderPhone">10-digit Mobile Number</label>
+      <input id="riderPhone" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="9876543210" />
+      <label for="riderPin">Delivery PIN</label>
+      <input id="riderPin" type="password" inputmode="numeric" placeholder="Delivery PIN" />
+      <button id="loginBtn" class="btn btn-primary" style="width:100%; margin-top:16px;">Start Duty</button>
+      <p id="loginError" class="error"></p>
+    </div>
+  </div>
+
+  <div id="dashboard" style="display:none;">
+    <header class="topbar">
+      <div>
+        <strong>🛵 Rider Dashboard</strong>
+        <div id="riderDisplay" class="rider-name"></div>
+      </div>
+      <div class="top-actions">
+        <button id="refreshBtn" class="btn btn-secondary">Refresh</button>
+        <button id="logoutBtn" class="btn btn-danger">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="time-strip">
+        <span id="liveClock">🕒 --</span>
+        <span id="lastSync">Last sync: --</span>
+      </div>
+
+      <div class="tabs">
+        <button id="readyTab" class="btn tab-active">📦 Ready Pickup</button>
+        <button id="activeTab" class="btn tab-inactive">🚚 My Deliveries</button>
+      </div>
+
+      <section id="readySection"></section>
+      <section id="activeSection" style="display:none;"></section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const API_BASE_URL = window.location.protocol === "file:"
+      ? "http://127.0.0.1:8000"
+      : window.location.origin;
+    const TOKEN_KEY = "mincart_delivery_token";
+    const RIDER_KEY = "mincart_delivery_rider";
+    let pollTimer = null;
+    let clockTimer = null;
+    let activeSection = "ready";
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[char]));
+    }
+
+    function formatNow() {
+      return new Intl.DateTimeFormat("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "medium"
+      }).format(new Date());
+    }
+
+    function updateClock() {
+      document.getElementById("liveClock").textContent = `🕒 ${formatNow()}`;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.style.display = "block";
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => { toast.style.display = "none"; }, 3200);
+    }
+
+    function deliveryHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${sessionStorage.getItem(TOKEN_KEY) || ""}`
+      };
+    }
+
+    async function apiFetch(path, options = {}, logoutOnUnauthorized = true) {
+      const response = await fetch(`${API_BASE_URL}${path}`, options);
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("Server response invalid.");
+      }
+      if (response.status === 401 && logoutOnUnauthorized) {
+        logoutRider();
+        throw new Error("Rider session expired.");
+      }
+      if (!response.ok) throw new Error(data.message || "Request failed.");
+      return data;
+    }
+
+    async function loginRider() {
+      const name = document.getElementById("riderName").value.trim();
+      const phone = document.getElementById("riderPhone").value.trim();
+      const pin = document.getElementById("riderPin").value.trim();
+      const errorBox = document.getElementById("loginError");
+      const button = document.getElementById("loginBtn");
+      errorBox.textContent = "";
+
+      if (!name || !/^\d{10}$/.test(phone) || !pin) {
+        errorBox.textContent = "Naam, 10-digit mobile number aur PIN dalein.";
+        return;
+      }
+
+      button.disabled = true;
+      try {
+        const data = await apiFetch("/api/delivery/login/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rider_name: name, rider_phone: phone, pin })
+        }, false);
+        if (!data.success) throw new Error(data.message || "Login failed.");
+        sessionStorage.setItem(TOKEN_KEY, data.token);
+        sessionStorage.setItem(RIDER_KEY, JSON.stringify(data.rider));
+        startDashboard();
+      } catch (error) {
+        errorBox.textContent = error.message || "Could not connect to server.";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function logoutRider() {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(RIDER_KEY);
+      if (pollTimer) clearInterval(pollTimer);
+      if (clockTimer) clearInterval(clockTimer);
+      pollTimer = null;
+      clockTimer = null;
+      document.getElementById("dashboard").style.display = "none";
+      document.getElementById("loginWrap").style.display = "flex";
+    }
+
+    function startDashboard() {
+      let rider = {};
+      try {
+        rider = JSON.parse(sessionStorage.getItem(RIDER_KEY) || "{}");
+      } catch {
+        rider = {};
+      }
+      document.getElementById("riderDisplay").textContent =
+        `${rider.name || "Rider"} • ${rider.phone || ""}`;
+      document.getElementById("loginWrap").style.display = "none";
+      document.getElementById("dashboard").style.display = "block";
+      updateClock();
+      clockTimer = setInterval(updateClock, 1000);
+      loadOrders();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(loadOrders, 15000);
+    }
+
+    function showSection(section) {
+      activeSection = section;
+      const ready = section === "ready";
+      document.getElementById("readySection").style.display = ready ? "block" : "none";
+      document.getElementById("activeSection").style.display = ready ? "none" : "block";
+      document.getElementById("readyTab").className = `btn ${ready ? "tab-active" : "tab-inactive"}`;
+      document.getElementById("activeTab").className = `btn ${ready ? "tab-inactive" : "tab-active"}`;
+    }
+
+    function orderItems(order) {
+      if (!Array.isArray(order.items) || !order.items.length) return "Items unavailable";
+      return order.items.map(item =>
+        `${item.qty ?? item.quantity ?? 1}× ${item.name || "Item"}`
+      ).join(", ");
+    }
+
+    function orderCard(order, active) {
+      const orderId = escapeHTML(order.order_id);
+      const customer = escapeHTML(order.customer_name || "Customer");
+      const rawAddress = String(order.address || order.house_address || "");
+      const address = escapeHTML(rawAddress || "Address unavailable");
+      const rawPhone = String(order.customer_phone || order.phone || "").replace(/\D/g, "");
+      const phone = escapeHTML(rawPhone);
+      const items = escapeHTML(orderItems(order));
+      const payment = escapeHTML(order.payment_method || "N/A");
+      const created = escapeHTML(order.created_at || "");
+      const status = active ? "Out for Delivery" : "Ready for Pickup";
+      const location = order.delivery_location || {};
+      const destination = location.lat && location.lng
+        ? `${location.lat},${location.lng}`
+        : rawAddress;
+      const mapUrl = escapeHTML(
+        destination
+          ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`
+          : "#"
+      );
+
+      if (!active) {
+        return `
+          <article class="card order-card">
+            <div class="order-head">
+              <div><div class="order-id">Order #${orderId}</div><div class="subtext">${customer}</div></div>
+              <span class="badge">${status}</span>
+            </div>
+            <div class="details">
+              <div><strong>Payment:</strong> ${payment}</div>
+              <div><strong>Address:</strong> ${address}</div>
+              ${phone ? `<div><strong>Phone:</strong> ${phone}</div>` : ""}
+              ${created ? `<div><strong>Placed:</strong> ${created}</div>` : ""}
+              <div class="item-list">${items}</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary" data-pickup="${orderId}">Pick Up Order</button>
+            </div>
+          </article>
+        `;
+      }
+
+      return `
+        <article class="card order-card active-card">
+          <div class="order-head">
+            <div><div class="order-id">Order #${orderId}</div><div class="subtext">${customer}</div></div>
+            <span class="badge badge-active">${status}</span>
+          </div>
+          <div class="details">
+            <div><strong>Payment:</strong> ${payment}</div>
+            <div><strong>Address:</strong> ${address}</div>
+            ${phone ? `<div><strong>Phone:</strong> ${phone}</div>` : ""}
+            ${created ? `<div><strong>Placed:</strong> ${created}</div>` : ""}
+            <div class="item-list">${items}</div>
+          </div>
+          <div class="actions">
+            ${destination
+              ? `<div class="route-actions">
+                  <a class="btn btn-secondary" href="${mapUrl}" target="_blank" rel="noopener noreferrer">🗺️ Google Map</a>
+                  ${rawPhone
+                    ? `<a class="btn btn-secondary" href="tel:${phone}">📞 Call Customer</a>`
+                    : '<span></span>'}
+                </div>`
+              : ""}
+            <div class="otp-row">
+              <input id="otp-${orderId}" inputmode="numeric" maxlength="4" placeholder="4-digit OTP" aria-label="Delivery OTP" />
+              <button class="btn btn-primary" data-complete="${orderId}">Complete</button>
+            </div>
+            ${payment.toLowerCase() === "cod"
+              ? `<label class="cod-check"><input type="checkbox" id="cod-${orderId}" /> COD amount collected</label>`
+              : ""}
+          </div>
+        </article>
+      `;
+    }
+
+    async function loadOrders() {
+      const readyBox = document.getElementById("readySection");
+      const activeBox = document.getElementById("activeSection");
+      try {
+        const data = await apiFetch("/api/delivery/orders/", { headers: deliveryHeaders() });
+        const ready = data.ready_orders || [];
+        const active = data.my_deliveries || [];
+        readyBox.innerHTML = ready.length
+          ? ready.map(order => orderCard(order, false)).join("")
+          : '<div class="card empty">Abhi koi order ready for pickup nahi hai.</div>';
+        activeBox.innerHTML = active.length
+          ? active.map(order => orderCard(order, true)).join("")
+          : '<div class="card empty">Aapke paas koi active delivery nahi hai.</div>';
+
+        readyBox.querySelectorAll("[data-pickup]").forEach(button => {
+          button.addEventListener("click", () => pickupOrder(button.dataset.pickup));
+        });
+        activeBox.querySelectorAll("[data-complete]").forEach(button => {
+          button.addEventListener("click", () => completeOrder(button.dataset.complete));
+        });
+
+        document.getElementById("readyTab").textContent = `📦 Ready Pickup (${ready.length})`;
+        document.getElementById("activeTab").textContent = `🚚 My Deliveries (${active.length})`;
+        document.getElementById("lastSync").textContent = `Last sync: ${formatNow()}`;
+      } catch (error) {
+        const message = `<div class="card error">${escapeHTML(error.message)}</div>`;
+        readyBox.innerHTML = message;
+        activeBox.innerHTML = message;
+      }
+    }
+
+    async function pickupOrder(orderId) {
+      try {
+        const data = await apiFetch(`/api/delivery/orders/${encodeURIComponent(orderId)}/pickup/`, {
+          method: "POST",
+          headers: deliveryHeaders()
+        });
+        showToast(data.message || "Order picked up.");
+        await loadOrders();
+        showSection("active");
+      } catch (error) {
+        showToast(error.message || "Could not pick up order.");
+      }
+    }
+
+    async function completeOrder(orderId) {
+      const otpInput = document.getElementById(`otp-${orderId}`);
+      const codInput = document.getElementById(`cod-${orderId}`);
+      const otp = otpInput?.value.trim() || "";
+      if (!/^\d{4}$/.test(otp)) {
+        showToast("Please enter the 4-digit delivery OTP.");
+        otpInput?.focus();
+        return;
+      }
+      try {
+        const data = await apiFetch(`/api/delivery/orders/${encodeURIComponent(orderId)}/complete/`, {
+          method: "POST",
+          headers: deliveryHeaders(),
+          body: JSON.stringify({
+            otp,
+            cod_collected: codInput ? codInput.checked : false
+          })
+        });
+        showToast(data.message || "Order delivered.");
+        await loadOrders();
+      } catch (error) {
+        showToast(error.message || "Could not complete delivery.");
+      }
+    }
+
+    document.getElementById("loginBtn").addEventListener("click", loginRider);
+    document.getElementById("riderPin").addEventListener("keydown", event => {
+      if (event.key === "Enter") loginRider();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", loadOrders);
+    document.getElementById("logoutBtn").addEventListener("click", logoutRider);
+    document.getElementById("readyTab").addEventListener("click", () => showSection("ready"));
+    document.getElementById("activeTab").addEventListener("click", () => showSection("active"));
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (sessionStorage.getItem(TOKEN_KEY)) startDashboard();
+    });
+  </script>
+</body>
+</html>

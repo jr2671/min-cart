@@ -62,7 +62,7 @@ def seed_products():
             upsert=True,
         )
 
-    print(f"{len(new_products)} new products are available in min_card_db.products.")
+    print(f"{len(new_products)} new products are available in min_cart_db.products.")
 
 
 if __name__ == "__main__":

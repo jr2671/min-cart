@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Min-cart Rider Dashboard</title>
+  <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --blue: #2563eb;
+      --red: #dc2626;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: var(--text); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    input:focus, button:focus-visible {
+      outline: 2px solid #86efac;
+      outline-offset: 2px;
+    }
+    .hidden { display: none !important; }
+    .center-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .card {
+      background: #fff;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04);
+    }
+    .login-card { width: 100%; max-width: 390px; }
+    .topbar {
+      background: var(--green-dark);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .container { max-width: 760px; margin: 16px auto; padding: 0 14px 40px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-val { font-size: 20px; font-weight: 800; color: var(--green-dark); }
+    .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      flex: 1;
+      min-width: 130px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .tab-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+    input[type="text"], input[type="tel"], input[type="password"], input[type="number"] {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-gray { background: #e5e7eb; color: #111827; }
+    .btn-red { background: var(--red); color: #fff; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-cod { background: #fef3c7; color: #b45309; }
+    .badge-paid { background: #dcfce7; color: var(--green-dark); }
+    .order-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .order-details {
+      font-size: 13px;
+      color: #374151;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+    .item-list {
+      background: #f9fafb;
+      padding: 8px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .route-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .route-actions .btn { flex: 1; min-width: 130px; }
+    .cod-check {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #b45309;
+    }
+    .cod-check input { width: auto; margin-right: 6px; }
+    .sync-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .error { color: #b91c1c; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 50;
+      max-width: calc(100% - 28px);
+    }
+    @media (max-width: 560px) {
+      .topbar { align-items: flex-start; flex-wrap: wrap; }
+      .stats-grid { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+      .stat-box { padding: 9px 5px; }
+      .stat-val { font-size: 17px; }
+      .container { padding: 0 10px 40px; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="riderLoginWrap" class="center-wrap">
+    <div class="card login-card">
+      <h2 style="margin-top:0; color:#15803d;">🛵 Min-cart Rider Login</h2>
+      <p class="muted">Delivery shift shuru karne ke liye naam, mobile number aur PIN dalein.</p>
+      <input type="text" id="riderName" autocomplete="name" placeholder="Rider Name *">
+      <input type="tel" id="riderPhone" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit Mobile Number *">
+      <input type="password" id="riderPin" autocomplete="current-password" placeholder="Delivery Partner PIN *">
+      <button type="button" id="loginBtn" class="btn btn-green" style="width:100%;">Start Duty</button>
+      <p id="riderErr" class="error" role="alert"></p>
+    </div>
+  </div>
+
+  <div id="riderDashWrap" class="hidden">
+    <header class="topbar">
+      <div>
+        <div style="font-size:18px; font-weight:800;">Min-cart • Rider Dashboard</div>
+        <div id="riderSubTitle" class="muted" style="color:#fff;"></div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="dutyBtn" class="btn" style="background:#dcfce7; color:#15803d;">🟢 On Duty</button>
+        <button type="button" id="refreshBtn" class="btn btn-gray">Refresh</button>
+        <button type="button" id="logoutBtn" class="btn btn-red">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div id="statActive" class="stat-val">0</div>
+          <div class="stat-lbl">Active Deliveries</div>
+        </div>
+        <div class="stat-box">
+          <div id="statDelivered" class="stat-val">0</div>
+          <div class="stat-lbl">Delivered Today</div>
+        </div>
+        <div class="stat-box">
+          <div id="statCash" class="stat-val">₹0</div>
+          <div class="stat-lbl">COD Cash in Hand</div>
+        </div>
+      </div>
+
+      <div class="sync-line">
+        <span id="liveClock">--</span>
+        <span id="lastSyncText">Last sync: --</span>
+      </div>
+
+      <nav class="tabs" aria-label="Rider sections">
+        <button type="button" id="tabReady" class="tab-btn active" data-tab="ready">📦 Ready Pickup (0)</button>
+        <button type="button" id="tabMy" class="tab-btn" data-tab="my">🛵 My Deliveries (0)</button>
+        <button type="button" id="tabDone" class="tab-btn" data-tab="done">✅ Completed (0)</button>
+      </nav>
+
+      <section id="readyOrdersBox"></section>
+      <section id="myDeliveriesBox" class="hidden"></section>
+      <section id="completedOrdersBox" class="hidden"></section>
+    </main>
+  </div>
+
+  <div id="toastBox" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const TOKEN_KEY = "mincart_rider_token";
+    const RIDER_NAME_KEY = "mincart_rider_name";
+    const RIDER_PHONE_KEY = "mincart_rider_phone";
+    let riderPoll = null;
+    let clockTimer = null;
+    let toastTimer = null;
+    let activeTab = "ready";
+    let isOnDuty = true;
+
+    function createElement(tagName, options = {}) {
+      const element = document.createElement(tagName);
+      if (options.className) element.className = options.className;
+      if (options.text !== undefined) element.textContent = String(options.text);
+      if (options.type) element.type = options.type;
+      return element;
+    }
+
+    function createButton(text, className, onClick) {
+      const button = createElement("button", { type: "button", className, text });
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toastBox");
+      toast.textContent = message;
+      toast.style.display = "block";
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.style.display = "none";
+      }, 3500);
+    }
+
+    function riderHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${sessionStorage.getItem(TOKEN_KEY) || ""}`
+      };
+    }
+
+    async function safeFetchJson(url, options = {}) {
+      const response = await fetch(url, {
+        ...options,
+        credentials: "same-origin",
+        headers: {
+          "Accept": "application/json",
+          ...(options.headers || {})
+        }
+      });
+      const rawText = await response.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch (error) {
+        throw new Error(`Server error (${response.status}): valid JSON nahi mila.`);
+      }
+      if (response.status === 401) {
+        logoutRider();
+        throw new Error(data.message || "Rider session expire ho gaya.");
+      }
+      if (!response.ok || data.success === false) {
+        throw new Error(data.message || data.error || "Request failed.");
+      }
+      return data;
+    }
+
+    function updateClock() {
+      document.getElementById("liveClock").textContent =
+        `🕒 ${new Date().toLocaleString("en-IN")}`;
+    }
+
+    async function loginRider() {
+      const riderName = document.getElementById("riderName").value.trim();
+      const riderPhone = document.getElementById("riderPhone").value.trim();
+      const pin = document.getElementById("riderPin").value.trim();
+      const errorBox = document.getElementById("riderErr");
+      const loginButton = document.getElementById("loginBtn");
+      errorBox.textContent = "";
+
+      if (!riderName || !/^\d{10}$/.test(riderPhone) || !pin) {
+        errorBox.textContent = "Naam, 10-digit mobile number aur PIN dalein.";
+        return;
+      }
+
+      loginButton.disabled = true;
+      try {
+        const data = await safeFetchJson("/api/delivery/login/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rider_name: riderName,
+            rider_phone: riderPhone,
+            pin
+          })
+        });
+        sessionStorage.setItem(TOKEN_KEY, data.token);
+        sessionStorage.setItem(RIDER_NAME_KEY, data.rider.name);
+        sessionStorage.setItem(RIDER_PHONE_KEY, data.rider.phone);
+        startRiderDash();
+      } catch (error) {
+        errorBox.textContent = error.message || "Could not connect to server.";
+      } finally {
+        loginButton.disabled = false;
+      }
+    }
+
+    function logoutRider() {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(RIDER_NAME_KEY);
+      sessionStorage.removeItem(RIDER_PHONE_KEY);
+      if (riderPoll) clearInterval(riderPoll);
+      if (clockTimer) clearInterval(clockTimer);
+      riderPoll = null;
+      clockTimer = null;
+      document.getElementById("riderDashWrap").classList.add("hidden");
+      document.getElementById("riderLoginWrap").classList.remove("hidden");
+    }
+
+    function startRiderDash() {
+      document.getElementById("riderLoginWrap").classList.add("hidden");
+      document.getElementById("riderDashWrap").classList.remove("hidden");
+      document.getElementById("riderSubTitle").textContent =
+        `${sessionStorage.getItem(RIDER_NAME_KEY) || "Rider"} • ${sessionStorage.getItem(RIDER_PHONE_KEY) || ""}`;
+      updateClock();
+      if (clockTimer) clearInterval(clockTimer);
+      clockTimer = setInterval(updateClock, 1000);
+      loadRiderOrders();
+      if (riderPoll) clearInterval(riderPoll);
+      riderPoll = setInterval(loadRiderOrders, 15000);
+    }
+
+    function toggleDuty() {
+      isOnDuty = !isOnDuty;
+      const button = document.getElementById("dutyBtn");
+      button.textContent = isOnDuty ? "🟢 On Duty" : "🔴 Off Duty";
+      button.style.background = isOnDuty ? "#dcfce7" : "#fee2e2";
+      button.style.color = isOnDuty ? "#15803d" : "#b91c1c";
+      if (isOnDuty) loadRiderOrders();
+      else renderReadyOrders([]);
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ["ready", "my", "done"].forEach(name => {
+        document.getElementById(`tab${name === "ready" ? "Ready" : name === "my" ? "My" : "Done"}`)
+          .classList.toggle("active", name === tabName);
+        document.getElementById(
+          name === "ready"
+            ? "readyOrdersBox"
+            : name === "my"
+              ? "myDeliveriesBox"
+              : "completedOrdersBox"
+        ).classList.toggle("hidden", name !== tabName);
+      });
+    }
+
+    function formatCurrency(value) {
+      const amount = Number(value);
+      return `₹${(Number.isFinite(amount) ? amount : 0).toLocaleString("en-IN", {
+        maximumFractionDigits: 2
+      })}`;
+    }
+
+    function orderItems(order) {
+      if (!Array.isArray(order.items) || !order.items.length) {
+        return "Items unavailable";
+      }
+      return order.items.map(item =>
+        `${item.qty == null ? item.quantity || 1 : item.qty}× ${item.name || "Item"}`
+      ).join(", ");
+    }
+
+    function createEmptyCard(message) {
+      return createElement("div", { className: "card", text: message });
+    }
+
+    function createOrderCard(order, accentColor) {
+      const card = createElement("div", { className: "card" });
+      card.style.border = `2px solid ${accentColor}`;
+      const head = createElement("div", { className: "order-head" });
+      const title = createElement("strong", {
+        text: `Order #${String(order.order_id || "").slice(-8).toUpperCase()}`
+      });
+      head.appendChild(title);
+      card.appendChild(head);
+      return card;
+    }
+
+    function renderReadyOrders(orders) {
+      const box = document.getElementById("readyOrdersBox");
+      box.replaceChildren();
+      if (!isOnDuty) {
+        box.appendChild(createEmptyCard("Aap abhi Off Duty hain. On Duty karein."));
+        return;
+      }
+      if (!orders.length) {
+        box.appendChild(createEmptyCard("Abhi shop par koi packed order ready nahi hai."));
+        return;
+      }
+
+      orders.forEach(order => {
+        const card = createOrderCard(order, "#f59e0b");
+        const badge = createElement("span", {
+          className: "badge badge-cod",
+          text: `${order.payment_method || "COD"} • ${formatCurrency(order.total_amount)}`
+        });
+        card.firstElementChild.appendChild(badge);
+        card.appendChild(createElement("div", {
+          className: "order-details",
+          text: `Customer: ${order.customer_name || "Customer"}\nAddress: ${order.house_address || "Address unavailable"}\nPhone: ${order.phone || "—"}`
+        }));
+        card.appendChild(createElement("div", {
+          className: "item-list",
+          text: orderItems(order)
+        }));
+        const pickupButton = createButton("🛵 Pick Up Order", "btn btn-green", () => {
+          pickupOrder(String(order.order_id || ""));
+        });
+        pickupButton.style.width = "100%";
+        card.appendChild(pickupButton);
+        box.appendChild(card);
+      });
+    }
+
+    function renderMyDeliveries(orders) {
+      const box = document.getElementById("myDeliveriesBox");
+      box.replaceChildren();
+      if (!orders.length) {
+        box.appendChild(createEmptyCard("Aapke paas koi active delivery nahi hai."));
+        return;
+      }
+
+      orders.forEach(order => {
+        const card = createOrderCard(order, "#16a34a");
+        const paymentMethod = String(order.payment_method || "COD").toUpperCase();
+        const isCOD = paymentMethod === "COD" && order.payment_status !== "Paid";
+        const badge = createElement("span", {
+          className: `badge ${isCOD ? "badge-cod" : "badge-paid"}`,
+          text: isCOD
+            ? `Collect Cash: ${formatCurrency(order.total_amount)}`
+            : `Paid Online (${formatCurrency(order.total_amount)})`
+        });
+        card.firstElementChild.appendChild(badge);
+        card.appendChild(createElement("div", {
+          className: "order-details",
+          text: `👤 ${order.customer_name || "Customer"}\n📍 ${order.house_address || "Address unavailable"}`
+        }));
+        card.appendChild(createElement("div", {
+          className: "item-list",
+          text: orderItems(order)
+        }));
+
+        const routeActions = createElement("div", { className: "route-actions" });
+        const destination = order.lat && order.lng
+          ? `${order.lat},${order.lng}`
+          : String(order.house_address || "");
+        if (destination) {
+          const mapLink = createElement("a", {
+            className: "btn btn-blue",
+            text: "🗺️ Google Map"
+          });
+          mapLink.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+          mapLink.target = "_blank";
+          mapLink.rel = "noopener noreferrer";
+          routeActions.appendChild(mapLink);
+        }
+        const phone = String(order.phone || "").replace(/\D/g, "");
+        if (/^\d{10}$/.test(phone)) {
+          const callLink = createElement("a", {
+            className: "btn btn-gray",
+            text: `📞 Call (${phone})`
+          });
+          callLink.href = `tel:${phone}`;
+          routeActions.appendChild(callLink);
+        }
+        if (routeActions.hasChildNodes()) card.appendChild(routeActions);
+
+        const otpInput = createElement("input", { type: "tel" });
+        otpInput.inputMode = "numeric";
+        otpInput.maxLength = 4;
+        otpInput.placeholder = "Customer se 4-digit OTP dalein *";
+        if (order.has_otp) card.appendChild(otpInput);
+
+        let codCheckbox = null;
+        if (isCOD) {
+          const label = createElement("label", { className: "cod-check" });
+          codCheckbox = createElement("input", { type: "checkbox" });
+          label.append(codCheckbox, document.createTextNode(
+            `${formatCurrency(order.total_amount)} cash receive kar liya`
+          ));
+          card.appendChild(label);
+        }
+
+        const completeButton = createButton("✅ Complete Delivery", "btn btn-green", () => {
+          completeDelivery(
+            String(order.order_id || ""),
+            isCOD,
+            Boolean(order.has_otp),
+            otpInput,
+            codCheckbox
+          );
+        });
+        completeButton.style.width = "100%";
+        card.appendChild(completeButton);
+        box.appendChild(card);
+      });
+    }
+
+    function renderCompletedOrders(orders) {
+      const box = document.getElementById("completedOrdersBox");
+      box.replaceChildren();
+      if (!orders.length) {
+        box.appendChild(createEmptyCard("Aaj abhi tak koi order deliver nahi hua hai."));
+        return;
+      }
+
+      orders.forEach(order => {
+        const card = createOrderCard(order, "#15803d");
+        card.appendChild(createElement("div", {
+          className: "order-details",
+          text: `${order.customer_name || "Customer"} • ${formatCurrency(order.total_amount)} (${order.payment_method || "COD"})`
+        }));
+        card.appendChild(createElement("div", {
+          className: "muted",
+          text: `Delivered at: ${order.delivered_at || "—"}`
+        }));
+        box.appendChild(card);
+      });
+    }
+
+    async function loadRiderOrders() {
+      try {
+        const data = await safeFetchJson("/api/delivery/orders/", {
+          headers: riderHeaders()
+        });
+        const ready = Array.isArray(data.ready_orders) ? data.ready_orders : [];
+        const mine = Array.isArray(data.my_deliveries) ? data.my_deliveries : [];
+        const done = Array.isArray(data.completed_orders) ? data.completed_orders : [];
+        const stats = data.stats || {};
+
+        document.getElementById("statActive").textContent = String(mine.length);
+        document.getElementById("statDelivered").textContent =
+          String(stats.delivered_today || 0);
+        document.getElementById("statCash").textContent =
+          formatCurrency(stats.cod_cash_in_hand);
+        document.getElementById("lastSyncText").textContent =
+          `Last sync: ${new Date().toLocaleTimeString("en-IN")}`;
+        document.getElementById("tabReady").textContent =
+          `📦 Ready Pickup (${ready.length})`;
+        document.getElementById("tabMy").textContent =
+          `🛵 My Deliveries (${mine.length})`;
+        document.getElementById("tabDone").textContent =
+          `✅ Completed (${done.length})`;
+
+        renderReadyOrders(ready);
+        renderMyDeliveries(mine);
+        renderCompletedOrders(done);
+      } catch (error) {
+        showToast(error.message || "Orders load nahi ho paye.");
+      }
+    }
+
+    async function pickupOrder(orderId) {
+      if (!orderId) {
+        showToast("Order ID missing hai. Page refresh karein.");
+        return;
+      }
+      try {
+        const data = await safeFetchJson(
+          `/api/delivery/orders/${encodeURIComponent(orderId)}/pickup/`,
+          { method: "POST", headers: riderHeaders() }
+        );
+        showToast(data.message || "Order picked up.");
+        switchTab("my");
+        await loadRiderOrders();
+      } catch (error) {
+        showToast(error.message || "Order pickup nahi ho paya.");
+      }
+    }
+
+    async function completeDelivery(orderId, isCOD, hasOtp, otpInput, codCheckbox) {
+      const otp = otpInput ? otpInput.value.trim() : "";
+      if (hasOtp && !/^\d{4}$/.test(otp)) {
+        showToast("Customer se 4-digit OTP pooch kar dalein.");
+        if (otpInput) otpInput.focus();
+        return;
+      }
+      const codCollected = isCOD ? Boolean(codCheckbox && codCheckbox.checked) : true;
+      if (isCOD && !codCollected) {
+        showToast("Pehle COD cash receive hone ka checkbox tick karein.");
+        return;
+      }
+
+      try {
+        const data = await safeFetchJson(
+          `/api/delivery/orders/${encodeURIComponent(orderId)}/complete/`,
+          {
+            method: "POST",
+            headers: riderHeaders(),
+            body: JSON.stringify({ otp, cod_collected: codCollected })
+          }
+        );
+        showToast(data.message || "Order delivered.");
+        switchTab("done");
+        await loadRiderOrders();
+      } catch (error) {
+        showToast(error.message || "Delivery complete nahi ho payi.");
+      }
+    }
+
+    document.getElementById("loginBtn").addEventListener("click", loginRider);
+    document.getElementById("riderPin").addEventListener("keydown", event => {
+      if (event.key === "Enter") loginRider();
+    });
+    document.getElementById("dutyBtn").addEventListener("click", toggleDuty);
+    document.getElementById("refreshBtn").addEventListener("click", loadRiderOrders);
+    document.getElementById("logoutBtn").addEventListener("click", logoutRider);
+    document.querySelectorAll("[data-tab]").forEach(button => {
+      button.addEventListener("click", () => switchTab(button.dataset.tab));
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (sessionStorage.getItem(TOKEN_KEY)) startRiderDash();
+    });
+  </script>
+</body>
+</html>
