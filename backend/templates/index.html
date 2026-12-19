@@ -770,6 +770,9 @@
             font-size: 13.5px;
             transition: transform 0.2s;
         }
+        #floating-cart-bar.show {
+            display: flex;
+        }
         body.splash-active #floating-cart-bar {
             display: none !important;
         }
@@ -2328,10 +2331,11 @@
             margin-left: 6px;
         }
 
-        #product-grid {
+        .popular-products-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-            gap: 18px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding: 10px;
         }
 
         .product-card {
@@ -2342,6 +2346,10 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            box-sizing: border-box;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
 
@@ -2480,6 +2488,22 @@
         .buy-now-btn:hover {
             background: #15803d;
             border-color: #15803d;
+        }
+        .btn-unavailable {
+            width: 100%;
+            padding: 8px 10px;
+            background-color: #e5e7eb;
+            color: #6b7280;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: not-allowed;
+            text-align: center;
+        }
+        .product-card.out-of-stock img {
+            opacity: 0.55;
+            filter: grayscale(40%);
         }
 
         .qty-pill {
@@ -3265,6 +3289,25 @@
             }
             .mc-new-modal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
+        @media (max-width: 600px) {
+            .popular-products-grid .card-actions-group {
+                display: flex;
+                gap: 6px;
+                margin-top: 8px;
+            }
+            .popular-products-grid .card-actions-group button {
+                flex: 1;
+                padding: 6px 4px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+        }
+        @media (min-width: 768px) {
+            .popular-products-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 16px;
+            }
+        }
         @media (max-width: 390px) {
             .mc-new-deals-grid { gap: 8px; }
             .mc-new-deal-card { padding: 12px; }
@@ -3605,7 +3648,7 @@
             </div>
         </div>
         <div id="productsGrid" class="products-grid">
-            <div id="product-grid"></div>
+            <div id="product-grid" class="popular-products-grid"></div>
         </div>
 
         <div class="trust-strip">
@@ -3633,7 +3676,7 @@
             </div>
         </div>
 
-        <div id="express10-page-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:18px; margin-bottom:28px;"></div>
+        <div id="express10-page-grid" class="popular-products-grid" style="margin-bottom:28px;"></div>
     </div>
 
     <!-- SEPARATE DEDICATED CATEGORIES PAGE -->
@@ -3669,7 +3712,7 @@
             </button>
         </div>
 
-        <div id="cat-page-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:18px; margin-bottom:28px; padding-bottom:100px;"></div>
+        <div id="cat-page-grid" class="popular-products-grid" style="margin-bottom:28px; padding-bottom:100px;"></div>
     </div>
 
     <!-- =========================================================
@@ -4096,7 +4139,7 @@
         function productCartAction(product) {
             const quantity = Number(cart[product.id] || 0);
             if (!productIsAvailable(product)) {
-                return `<button type="button" class="add-btn" disabled>Out of Stock / स्टॉक नहीं</button>`;
+                return `<button type="button" class="btn-unavailable" disabled>Unavailable / स्टॉक में नहीं</button>`;
             }
             if (quantity > 0) {
                 return `<div class="qty-pill">
@@ -4313,7 +4356,7 @@
                 const actionHtml = productCartAction(p);
                 const available = productIsAvailable(p);
                 return `
-                    <div class="product-card">
+                    <div class="product-card${available ? "" : " out-of-stock"}">
                         <div>
                             <div class="product-thumb">
                                 <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy" style="cursor:pointer;" onclick="openQuickView(${p.id})">
@@ -4331,10 +4374,12 @@
                                 <span class="price-now">₹${escapeHTML(p.price)}</span>
                                 ${p.mrp > p.price ? `<span class="price-mrp">₹${escapeHTML(p.mrp)}</span>` : ""}
                             </div>
-                            <div class="card-actions-group">
-                                ${actionHtml}
-                                <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})" ${available ? "" : "disabled"}>${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
-                            </div>
+                            ${available ? `
+                                <div class="card-actions-group">
+                                    ${actionHtml}
+                                    <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})">${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
+                                </div>
+                            ` : actionHtml}
                         </div>
                     </div>
                 `;
@@ -4465,7 +4510,7 @@
                 const actionHtml = productCartAction(p);
                 const available = productIsAvailable(p);
                 return `
-                    <div class="product-card" style="border-color:#fde68a;">
+                    <div class="product-card${available ? "" : " out-of-stock"}" style="border-color:#fde68a;">
                         <div>
                             <div class="product-thumb">
                                 <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy" style="cursor:pointer;" onclick="openQuickView(${p.id})">
@@ -4483,10 +4528,12 @@
                                 <span class="price-now">₹${escapeHTML(p.price)}</span>
                                 ${p.mrp > p.price ? `<span class="price-mrp">₹${escapeHTML(p.mrp)}</span>` : ""}
                             </div>
-                            <div class="card-actions-group">
-                                ${actionHtml}
-                                <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})" ${available ? "" : "disabled"}>${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
-                            </div>
+                            ${available ? `
+                                <div class="card-actions-group">
+                                    ${actionHtml}
+                                    <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})">${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
+                                </div>
+                            ` : actionHtml}
                         </div>
                     </div>
                 `;
@@ -4675,7 +4722,7 @@
                 const available = productIsAvailable(p);
 
                 return `
-                    <div class="product-card" data-category="${escapeHTML(p.category)}">
+                    <div class="product-card${available ? "" : " out-of-stock"}" data-category="${escapeHTML(p.category)}">
                         <div>
                             <div class="product-thumb">
                                 <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy" style="cursor:pointer;" onclick="openQuickView(${p.id})">
@@ -4693,10 +4740,12 @@
                                 <span class="price-now">₹${escapeHTML(p.price)}</span>
                                 ${p.mrp > p.price ? `<span class="price-mrp">₹${escapeHTML(p.mrp)}</span>` : ""}
                             </div>
-                            <div class="card-actions-group">
-                                ${actionHtml}
-                                <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})" ${available ? "" : "disabled"}>${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
-                            </div>
+                            ${available ? `
+                                <div class="card-actions-group">
+                                    ${actionHtml}
+                                    <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})">${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
+                                </div>
+                            ` : actionHtml}
                         </div>
                     </div>
                 `;
@@ -5869,7 +5918,7 @@
             if (modal) modal.style.display = "block";
             if (backdrop) backdrop.style.display = "block";
             const floatBar = document.getElementById("floating-cart-bar");
-            if (floatBar) floatBar.style.display = "none";
+            if (floatBar) floatBar.classList.remove("show");
             MincartHistory.push({ view: "cart", page: currentPage });
             const nameInput = document.getElementById("cust-name");
             if (nameInput) setTimeout(() => nameInput.focus(), 120);
@@ -5897,6 +5946,21 @@
             updateCartUI();
             scheduleCouponRevalidation();
             renderProducts();
+            showFloatingCartBar();
+        }
+
+        let cartBarTimer = null;
+
+        function showFloatingCartBar() {
+            const cartBar = document.getElementById("floating-cart-bar");
+            if (!cartBar) return;
+
+            cartBar.classList.add("show");
+            if (cartBarTimer) clearTimeout(cartBarTimer);
+            cartBarTimer = setTimeout(() => {
+                cartBar.classList.remove("show");
+                cartBarTimer = null;
+            }, 20000);
         }
 
         function updateQty(id, delta) {
@@ -6088,7 +6152,7 @@
                 const couponStatus = document.getElementById("coupon-status");
                 if (couponStatus && !activeCoupon) couponStatus.textContent = "";
                 const floatBar = document.getElementById("floating-cart-bar");
-                if (floatBar) floatBar.style.display = "none";
+                if (floatBar) floatBar.classList.remove("show");
                 return;
             }
 
@@ -6189,7 +6253,7 @@
                         products.find(item => item.id === Number(id));
                     return sum + (product ? product.price * Number(qty || 0) : 0);
                 }, 0);
-                floatBar.style.display = cartQty > 0 ? "flex" : "none";
+                if (cartQty <= 0) floatBar.classList.remove("show");
                 const cartDisplayTotal = buyNowItem ? cartSubtotal : finalPayable;
                 floatText.textContent = `🛒 ${cartQty} ${cartQty === 1 ? "Item" : "Items"} • ₹${roundToRupees(cartDisplayTotal)}`;
             }
@@ -6353,7 +6417,7 @@
                 modal.style.display = "block";
                 backdrop.style.display = "block";
                 const floatBar = document.getElementById("floating-cart-bar");
-                if (floatBar) floatBar.style.display = "none";
+                if (floatBar) floatBar.classList.remove("show");
                 MincartHistory.push({ view: "cart", page: currentPage });
             }
         }
