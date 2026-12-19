@@ -141,9 +141,37 @@ class ProductApiTests(TestCase):
         self.assertEqual(response.json()['products'][0]['id'], '656565656565656565656565')
         self.assertEqual(response.json()['products'][0]['product_id'], '656565656565656565656565')
         self.assertTrue(response.json()['products'][0]['in_stock'])
-        self.assertEqual(response.json()['products'][0]['category'], 'Groceries')
+        self.assertEqual(response.json()['products'][0]['category'], 'Groceries & Kitchen')
         self.assertNotIn('cost_price', response.json()['products'][0])
         find_products.assert_called_once_with({})
+
+    @patch('store.views.mongo_connected', True)
+    @patch('store.views.products_col.find')
+    def test_products_endpoint_normalizes_combined_categories(self, find_products):
+        find_products.return_value = [
+            {
+                '_id': ObjectId('656565656565656565656566'),
+                'name': 'Mudra Stationery',
+                'category': 'Grocery & Stationery',
+                'price': 80,
+            },
+            {
+                '_id': ObjectId('656565656565656565656567'),
+                'name': 'Rice',
+                'category': 'Grocery & Stationery',
+                'price': 120,
+            },
+        ]
+
+        response = self.client.get(reverse('get_products'))
+
+        categories = [
+            product['category'] for product in response.json()['products']
+        ]
+        self.assertEqual(categories, [
+            'Groceries & Kitchen',
+            'Stationery & Copy-Pen',
+        ])
 
     @patch('store.views.mongo_connected', True)
     @patch('store.views.products_col.find')

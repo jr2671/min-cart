@@ -47,6 +47,29 @@ CUSTOMER_LOGIN_ATTEMPT_WINDOW_SECONDS = 15 * 60
 MAX_ORDER_ITEM_QTY = 15
 MAX_ORDER_ITEMS = 30
 
+def normalize_product_category(category_name, product_name=""):
+    category = str(category_name or "").strip().lower()
+    name = str(product_name or "").strip().lower()
+    if (
+        re.search(r"stationery|notebook|pen|pencil|copy|sticky notes|glue|scissors", name)
+        or category in {"stationery", "stationery & copy-pen"}
+    ):
+        return "Stationery & Copy-Pen"
+    if category in {
+        "groceries", "grocery", "grocery & kitchen", "groceries & kitchen",
+        "grocery & stationery", "kitchen", "dairy", "bread", "milk"
+    }:
+        return "Groceries & Kitchen"
+    if category in {
+        "snacks", "snacks & fast food", "snacks & drinks", "drinks", "beverages"
+    }:
+        return "Snacks & Drinks"
+    if category in {"skin care", "hair care", "skin & hair care", "personal care"}:
+        return "Skin & Hair Care"
+    if category == "hardware":
+        return "Hardware"
+    return str(category_name or "Other").strip()
+
 COUPON_RULES = {
     "MIN50": {
         "active": True,
@@ -524,7 +547,10 @@ def get_products(request):
             "product_id": product_id,
             "name": doc.get("name") or "Product",
             "hindi_name": str(doc.get("hindi_name") or doc.get("hi") or "")[:200],
-            "category": str(doc.get("category") or "Groceries").strip(),
+            "category": normalize_product_category(
+                doc.get("category") or "Groceries",
+                doc.get("name") or "Product"
+            ),
             "price": float(doc.get("price") or 0),
             "mrp": float(doc.get("mrp") or doc.get("price") or 0),
             "unit": doc.get("unit") or doc.get("weight") or "1 pack",

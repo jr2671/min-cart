@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="icon" type="image/svg+xml" href="{% static 'images/min-cart-logo.svg' %}">
-    <title>Min-cart - 30-Min Fast Delivery | 30 मिनट में डिलीवरी</title>
+    <title>Min-cart - 10 - 30 mins Delivery | 10 - 30 मिनट में डिलीवरी</title>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
         window.MINCART_RAZORPAY_KEY = "{{ razorpay_key_id|escapejs }}";
@@ -16,7 +16,7 @@
     <!-- Crisp English + Hindi Devanagari Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'style.css' %}?v=20261217-bento-v1">
 
     <style>
@@ -24,7 +24,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif;
+            font-family: 'Poppins', 'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif;
         }
 
         :root {
@@ -49,7 +49,7 @@
         #mp-splash {
             position: fixed;
             inset: 0;
-            z-index: 9999;
+            z-index: 99999;
             background-color: #2d231b;
             background-image:
                 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23f5b82e' stroke-opacity='0.14' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='16' y='20' width='16' height='18' rx='2'/%3E%3Cpath d='M20 20v-3a4 4 0 0 1 8 0v3'/%3E%3Cpath d='M86 18c-4.5 0-8 3.5-8 8 0 5.5 8 12 8 12s8-6.5 8-12c0-4.5-3.5-8-8-8z'/%3E%3Ccircle cx='86' cy='26' r='2.5'/%3E%3Cpath d='M118 70h10v16h-10zM120 66h6v4h-6z'/%3E%3Cpath d='M24 94h18M28 100h12M72 108h16M76 114h10'/%3E%3Crect x='54' y='62' width='14' height='16' rx='2'/%3E%3Cpath d='M58 62v-3a3 3 0 0 1 6 0v3'/%3E%3C/g%3E%3C/svg%3E"),
@@ -769,6 +769,15 @@
             font-weight: 800;
             font-size: 13.5px;
             transition: transform 0.2s;
+        }
+        body.splash-active #floating-cart-bar {
+            display: none !important;
+        }
+        body.category-view #floating-cart-bar {
+            bottom: 16px;
+        }
+        body.category-view .bottom-dock {
+            display: none;
         }
         #floating-cart-bar:hover {
             transform: translateX(-50%) translateY(-2px);
@@ -2435,9 +2444,9 @@
         }
 
         .add-btn {
-            background: #fff7ed;
-            color: var(--mp-green);
-            border: 1.5px solid var(--mp-green);
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1.5px solid #16a34a;
             border-radius: 9px;
             padding: 7px 14px;
             font-size: 13px;
@@ -2447,7 +2456,7 @@
         }
 
         .add-btn:hover {
-            background: var(--mp-green);
+            background: #16a34a;
             color: #fff;
         }
 
@@ -2457,9 +2466,9 @@
             gap: 6px;
         }
         .buy-now-btn {
-            background: var(--mp-green);
+            background: #16a34a;
             color: #fff;
-            border: 1.5px solid var(--mp-green);
+            border: 1.5px solid #16a34a;
             border-radius: 9px;
             padding: 7px 10px;
             font-size: 12px;
@@ -2469,14 +2478,14 @@
             transition: background 0.18s, transform 0.18s;
         }
         .buy-now-btn:hover {
-            background: var(--mp-green-dark);
-            border-color: var(--mp-green-dark);
+            background: #15803d;
+            border-color: #15803d;
         }
 
         .qty-pill {
             display: inline-flex;
             align-items: center;
-            background: var(--mp-green);
+            background: #16a34a;
             color: #fff;
             border-radius: 9px;
             overflow: hidden;
@@ -2494,7 +2503,7 @@
             cursor: pointer;
         }
         .qty-pill button:hover {
-            background: var(--mp-green-dark);
+            background: #15803d;
         }
         .qty-pill span {
             min-width: 22px;
@@ -2617,20 +2626,30 @@
 
         #mp-toast {
             position: fixed;
-            bottom: 20px;
+            top: 16px;
+            bottom: auto;
             left: 50%;
             transform: translateX(-50%) translateY(20px);
             background: #111827;
             color: #fff;
-            padding: 10px 18px;
+            padding: 10px 16px;
             border-radius: 999px;
             font-size: 13px;
             font-weight: 700;
+            width: fit-content;
+            max-width: 92vw;
+            white-space: nowrap;
             opacity: 0;
             pointer-events: none;
             z-index: 10011;
             transition: opacity 0.25s, transform 0.25s;
             box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+        }
+        @media (max-width: 360px) {
+            #mp-toast {
+                white-space: normal;
+                text-align: center;
+            }
         }
         #mp-toast.show {
             opacity: 1;
@@ -3010,7 +3029,7 @@
             font-size: 13px;
             line-height: 1.5;
             text-align: center;
-            padding: 18px;
+            padding: 20px;
         }
         .mc-new-product-card {
             appearance: none;
@@ -3347,12 +3366,12 @@
             </div>
         </div>
 
-        <a href="#top" class="brand" onclick="showPage('home')">
+        <a href="#top" class="brand" onclick="showPage('home'); return false;">
             <div class="brand-text">
                 <div class="brand-wordmark">
                     <span class="bw-min">MIN</span><span class="bw-dash">-</span><span class="bw-p">CART</span>
                 </div>
-                <span class="brand-sub" id="brand-tagline">⚡ 10 &amp; 30-Min Fast Delivery • 10 और 30 मिनट में डिलीवरी</span>
+                <span class="brand-sub" id="brand-tagline">⚡ 10 - 30 mins Delivery • 10 - 30 मिनट में डिलीवरी</span>
             </div>
         </a>
 
@@ -3426,34 +3445,34 @@
                 </div>
 
                 <div class="bento-right-grid">
-                    <div class="bento-card" role="button" tabindex="0" onclick="selectCategory('Groceries')" onkeydown="if(event.key==='Enter'||event.key===' ') selectCategory('Groceries')">
+                    <div class="bento-card" role="button" tabindex="0" onclick="selectCategory('Groceries & Kitchen')" onkeydown="if(event.key==='Enter'||event.key===' ') selectCategory('Groceries & Kitchen')">
                         <div class="bento-badge">
                             <span class="bb-dark">Up to</span>
                             <span class="bb-pink">40% OFF</span>
                         </div>
                         <div class="bento-card-title">Groceries &amp;<br>Essentials</div>
                         <div class="bento-card-img">
-                            <img src="{% static 'images/min-cart-logo.svg' %}" alt="Groceries">
+                            <img data-category-banner="Groceries & Kitchen" src="{% static 'images/min-cart-logo.svg' %}" alt="Groceries">
                         </div>
                     </div>
-                    <div class="bento-card" role="button" tabindex="0" onclick="selectCategory('Snacks')" onkeydown="if(event.key==='Enter'||event.key===' ') selectCategory('Snacks')">
+                    <div class="bento-card" role="button" tabindex="0" onclick="selectCategory('Snacks & Drinks')" onkeydown="if(event.key==='Enter'||event.key===' ') selectCategory('Snacks & Drinks')">
                         <div class="bento-badge">
                             <span class="bb-dark">Up to</span>
                             <span class="bb-pink">35% OFF</span>
                         </div>
                         <div class="bento-card-title">Snacks &amp;<br>Drinks</div>
                         <div class="bento-card-img">
-                            <img src="{% static 'images/min-cart-logo.svg' %}" alt="Snacks">
+                            <img data-category-banner="Snacks & Drinks" src="{% static 'images/min-cart-logo.svg' %}" alt="Snacks">
                         </div>
                     </div>
-                    <div class="bento-card" role="button" tabindex="0" onclick="selectCategory('Stationery')" onkeydown="if(event.key==='Enter'||event.key===' ') selectCategory('Stationery')">
+                    <div class="bento-card" role="button" tabindex="0" onclick="selectCategory('Stationery & Copy-Pen')" onkeydown="if(event.key==='Enter'||event.key===' ') selectCategory('Stationery & Copy-Pen')">
                         <div class="bento-badge">
                             <span class="bb-dark">Up to</span>
                             <span class="bb-pink">50% OFF</span>
                         </div>
                         <div class="bento-card-title">Stationery &amp;<br>Copy-Pen</div>
                         <div class="bento-card-img">
-                            <img src="{% static 'images/min-cart-logo.svg' %}" alt="Stationery">
+                            <img data-category-banner="Stationery & Copy-Pen" src="{% static 'images/min-cart-logo.svg' %}" alt="Stationery">
                         </div>
                     </div>
                     <div class="bento-card bento-min-off" role="button" tabindex="0" onclick="filterByDiscount(20)" onkeydown="if(event.key==='Enter'||event.key===' ') filterByDiscount(20)">
@@ -3517,10 +3536,10 @@
                     <span class="mc-new-deal-sub">Up to 40% OFF</span>
                     <span class="mc-new-deal-icon" aria-hidden="true">⚡</span>
                 </button>
-                <button type="button" class="mc-new-deal-card mc-bg-green" data-mc-category="Grocery & Stationery" aria-haspopup="dialog" aria-controls="mc-new-cat-modal">
+                <button type="button" class="mc-new-deal-card mc-bg-green" data-mc-category="Groceries & Kitchen" aria-haspopup="dialog" aria-controls="mc-new-cat-modal">
                     <span class="mc-new-tag">DAILY</span>
-                    <span class="mc-new-deal-title">Grocery &amp; Stationery</span>
-                    <span class="mc-new-deal-sub">10-30 Min Delivery</span>
+                    <span class="mc-new-deal-title">Groceries &amp; Kitchen</span>
+                    <span class="mc-new-deal-sub">10 - 30 mins</span>
                     <span class="mc-new-deal-icon" aria-hidden="true">🛒</span>
                 </button>
                 <button type="button" class="mc-new-deal-card mc-bg-pink" data-mc-category="Skin & Hair Care" aria-haspopup="dialog" aria-controls="mc-new-cat-modal">
@@ -3538,15 +3557,9 @@
             </div>
 
             <div class="mc-new-sec-box">
-                <div class="mc-new-sec-head"><h3>Grocery, Kitchen &amp; Stationery</h3></div>
-                <div id="row-gks" class="mc-new-row-scroll" aria-label="Grocery, Kitchen and Stationery products"></div>
-                <button type="button" class="mc-new-see-all" data-mc-category="Grocery & Stationery">See all products <span aria-hidden="true">›</span></button>
-            </div>
-
-            <div class="mc-new-sec-box">
-                <div class="mc-new-sec-head"><h3>Grocery &amp; Kitchen</h3></div>
+                <div class="mc-new-sec-head"><h3>Groceries &amp; Kitchen</h3></div>
                 <div id="row-gk" class="mc-new-row-scroll" aria-label="Grocery and Kitchen products"></div>
-                <button type="button" class="mc-new-see-all" data-mc-category="Grocery & Kitchen">See all products <span aria-hidden="true">›</span></button>
+                <button type="button" class="mc-new-see-all" data-mc-category="Groceries & Kitchen">See all products <span aria-hidden="true">›</span></button>
             </div>
 
             <div class="mc-new-sec-box">
@@ -3556,9 +3569,9 @@
             </div>
 
             <div class="mc-new-sec-box">
-                <div class="mc-new-sec-head"><h3>Stationery</h3></div>
+                <div class="mc-new-sec-head"><h3>Stationery &amp; Copy-Pen</h3></div>
                 <div id="row-st" class="mc-new-row-scroll" aria-label="Stationery products"></div>
-                <button type="button" class="mc-new-see-all" data-mc-category="Stationery">See all products <span aria-hidden="true">›</span></button>
+                <button type="button" class="mc-new-see-all" data-mc-category="Stationery & Copy-Pen">See all products <span aria-hidden="true">›</span></button>
             </div>
         </section>
 
@@ -3596,7 +3609,7 @@
         </div>
 
         <div class="trust-strip">
-            <div class="trust-pill">⚡ 10-Min &amp; 30-Min Delivery</div>
+            <div class="trust-pill">⚡ 10 - 30 mins</div>
             <div class="trust-pill">🚚 Free Delivery on ₹199+</div>
             <div class="trust-pill">🛡️ Fresh &amp; Quality Checked</div>
             <div class="trust-pill">↩️ Instant Damaged-Item Refund</div>
@@ -3611,7 +3624,7 @@
                 <h1 style="font-size:clamp(20px, 3.5vw, 26px); font-weight:800; margin-top:3px;">10-Min Express Delivery Page</h1>
                 <div style="font-size:13px; font-weight:600; opacity:0.95; margin-top:2px;">सिर्फ़ 10 मिनट में आपके दरवाज़े पर ताज़ा सामान!</div>
             </div>
-            <button type="button" class="back-home-btn" onclick="showPage('home')">← Back to Home / होम पेज</button>
+            <button type="button" class="back-home-btn" onclick="MincartHistory.back()">← Back to Home / होम पेज</button>
         </div>
 
         <div class="search-panel-wrap" style="margin-bottom:18px;">
@@ -3630,7 +3643,7 @@
                 <div style="font-size:11.5px; font-weight:800; opacity:0.95;">⊞ ALL CATEGORIES • सभी श्रेणियाँ</div>
                 <h1 style="font-size:clamp(18px, 3vw, 24px); font-weight:800; margin-top:2px;">Shop by Category / श्रेणी चुनें</h1>
             </div>
-            <button type="button" class="back-home-btn" onclick="showPage('home')">← Back to Home</button>
+            <button type="button" class="back-home-btn" onclick="MincartHistory.back()">← Back to Home</button>
         </div>
 
         <div class="categories" id="cat-page-tabs" style="margin-bottom:18px;">
@@ -3638,19 +3651,15 @@
                 <div class="cat-art-wrap"><span style="font-size:20px;">🛒</span></div>
                 <span class="cat-en">All</span>
             </button>
-            <button type="button" class="cat-btn" onclick="selectCatOnPage('Groceries', this)">
+            <button type="button" class="cat-btn" onclick="selectCatOnPage('Groceries & Kitchen', this)">
                 <div class="cat-art-wrap"><span style="font-size:20px;">🍅</span></div>
                 <span class="cat-en">Groceries</span>
             </button>
-            <button type="button" class="cat-btn" onclick="selectCatOnPage('Dairy', this)">
-                <div class="cat-art-wrap"><span style="font-size:20px;">🥛</span></div>
-                <span class="cat-en">Dairy</span>
-            </button>
-            <button type="button" class="cat-btn" onclick="selectCatOnPage('Stationery', this)">
+            <button type="button" class="cat-btn" onclick="selectCatOnPage('Stationery & Copy-Pen', this)">
                 <div class="cat-art-wrap"><span style="font-size:20px;">📓</span></div>
                 <span class="cat-en">Stationery</span>
             </button>
-            <button type="button" class="cat-btn" onclick="selectCatOnPage('Snacks', this)">
+            <button type="button" class="cat-btn" onclick="selectCatOnPage('Snacks & Drinks', this)">
                 <div class="cat-art-wrap"><span style="font-size:20px;">🍔</span></div>
                 <span class="cat-en">Snacks</span>
             </button>
@@ -3660,7 +3669,7 @@
             </button>
         </div>
 
-        <div id="cat-page-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:18px; margin-bottom:28px;"></div>
+        <div id="cat-page-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:18px; margin-bottom:28px; padding-bottom:100px;"></div>
     </div>
 
     <!-- =========================================================
@@ -3710,7 +3719,7 @@
                 <span>₹<span id="cart-total">0</span></span>
             </div>
             <div id="delivery-fee-note" style="font-size: 12px; color: #ea580c; font-weight: 600; margin-top: 4px;">
-                (₹199+ par Free 30-Min Delivery, warna ₹25 / ₹199+ पर मुफ़्त डिलीवरी)
+                (₹199+ par Free 10 - 30 mins Delivery, warna ₹25 / ₹199+ पर मुफ़्त डिलीवरी)
             </div>
         </div>
 
@@ -4017,7 +4026,7 @@
     </div>
 
     <footer id="footer-text">
-        © 2026 Min-cart • 30-Min Express Delivery (30 मिनट में तेज़ डिलीवरी) • All rights reserved.
+        © 2026 Min-cart • 10 - 30 mins Delivery (10 - 30 मिनट में डिलीवरी) • All rights reserved.
     </footer>
 
     <!-- Splash Screen, Product Catalog, Cart & Bilingual Filter Script -->
@@ -4031,10 +4040,12 @@
             const el = document.getElementById("mp-splash");
             if (el) el.classList.add("hide");
             document.body.classList.add("mp-ready");
+            document.body.classList.remove("splash-active");
             if (splashHideTimeout) clearTimeout(splashHideTimeout);
         }
 
         function startSplashSequence() {
+            document.body.classList.add("splash-active");
             const logoWrap = document.getElementById("mp-reveal-logo");
             const bike = document.getElementById("mp-lead-bike");
             if (logoWrap) {
@@ -4181,6 +4192,7 @@
                 });
                 products.forEach(cacheCartProduct);
                 restoreCartFromStorage();
+                updateCategoryBannerImages();
                 renderProducts();
                 renderMcNewHome();
                 updateCartUI();
@@ -4256,7 +4268,11 @@
         let catPageFilter = "All";
 
         function showPage(page) {
+            if (!MincartHistory.isApplying() && page !== currentPage) {
+                MincartHistory.push({ view: page, page });
+            }
             currentPage = page;
+            document.body.classList.toggle("category-view", page === "categories");
             const homeEl = document.getElementById("page-home");
             const exp10El = document.getElementById("page-express10");
             const catEl = document.getElementById("page-categories");
@@ -4269,7 +4285,9 @@
             if (bnavHome) bnavHome.classList.toggle("active", page === "home");
                         if (page === "express10") renderExpress10Page();
             if (page === "categories") renderCategoriesPage();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            if (!MincartHistory.isApplying()) {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
         }
 
         function goToCategories() {
@@ -4286,7 +4304,11 @@
         function renderCategoriesPage() {
             const grid = document.getElementById("cat-page-grid");
             if (!grid) return;
-            const list = products.filter(p => catPageFilter === "All" || p.category === catPageFilter);
+            const selectedCategory = normalizeCategoryName(catPageFilter);
+            const list = products.filter(p =>
+                catPageFilter === "All" ||
+                normalizeCategoryName(p.category, p.name) === selectedCategory
+            );
             grid.innerHTML = list.map(p => {
                 const actionHtml = productCartAction(p);
                 const available = productIsAvailable(p);
@@ -4396,21 +4418,28 @@
             if (icon) icon.style.display = "block";
         }
 
-        async function toggleScanModal() {
+        async function toggleScanModal(skipHistory = false) {
             const modal = document.getElementById("scan-modal");
             const backdrop = document.getElementById("scan-backdrop");
             const isOpen = modal.style.display === "block";
+            if (isOpen) {
+                if (!skipHistory && MincartHistory.current().view === "scan") {
+                    MincartHistory.back();
+                    return;
+                }
+                stopScanCamera();
+                modal.style.display = "none";
+                backdrop.style.display = "none";
+                return;
+            }
             modal.style.display = isOpen ? "none" : "block";
             backdrop.style.display = isOpen ? "none" : "block";
-            if (isOpen) {
-                stopScanCamera();
-            } else {
-                await startScanCamera();
-            }
+            await startScanCamera();
+            MincartHistory.push({ view: "scan", page: currentPage });
         }
 
         function simulateScan(id) {
-            toggleScanModal();
+            toggleScanModal(true);
             openQuickView(id);
             showToast("✅ Barcode matched!");
         }
@@ -4468,9 +4497,19 @@
             const modal = document.getElementById("favorites-modal");
             const backdrop = document.getElementById("favorites-backdrop");
             const isOpen = modal.style.display === "block";
+            if (isOpen) {
+                if (MincartHistory.current().view === "favorites") {
+                    MincartHistory.back();
+                    return;
+                }
+                modal.style.display = "none";
+                backdrop.style.display = "none";
+                return;
+            }
             modal.style.display = isOpen ? "none" : "block";
             backdrop.style.display = isOpen ? "none" : "block";
-            if (!isOpen) renderFavoritesFolder();
+            renderFavoritesFolder();
+            MincartHistory.push({ view: "favorites", page: currentPage });
         }
 
         function renderFavoritesFolder() {
@@ -4666,16 +4705,50 @@
 
         const mcNewCategoryNames = [
             "Top Deals",
-            "Grocery & Stationery",
-            "Grocery & Kitchen",
+            "Groceries & Kitchen",
             "Snacks & Drinks",
-            "Stationery",
+            "Stationery & Copy-Pen",
             "Skin & Hair Care",
             "Buy 1 Get 1"
         ];
         let mcNewInitialized = false;
         let mcNewPreviousFocus = null;
         let mcNewPreviousOverflow = "";
+
+        function normalizeCategoryName(categoryName, productName = "") {
+            const category = String(categoryName || "").trim().toLowerCase();
+            const name = String(productName || "").trim().toLowerCase();
+            if (/stationery|notebook|pen|pencil|copy|sticky notes|glue|scissors/.test(name) ||
+                ["stationery", "stationery & copy-pen"].includes(category)) {
+                return "Stationery & Copy-Pen";
+            }
+            if ([
+                "groceries", "grocery", "grocery & kitchen", "groceries & kitchen",
+                "grocery & stationery", "kitchen", "dairy", "bread", "milk"
+            ].includes(category)) {
+                return "Groceries & Kitchen";
+            }
+            if ([
+                "snacks", "snacks & fast food", "snacks & drinks", "drinks", "beverages"
+            ].includes(category)) {
+                return "Snacks & Drinks";
+            }
+            if (["skin care", "hair care", "skin & hair care", "personal care"].includes(category)) {
+                return "Skin & Hair Care";
+            }
+            if (category === "hardware") return "Hardware";
+            return String(categoryName || "Other").trim();
+        }
+
+        function updateCategoryBannerImages() {
+            document.querySelectorAll("[data-category-banner]").forEach(image => {
+                const category = image.dataset.categoryBanner;
+                const product = products.find(item =>
+                    normalizeCategoryName(item.category, item.name) === category
+                );
+                if (product?.img) image.src = product.img;
+            });
+        }
 
         function getMcSafeImageSource(source) {
             const fallback = "/static/images/min-cart-logo.svg";
@@ -4691,30 +4764,15 @@
         }
 
         function getMcCategoryProducts(category) {
-            const categoryName = String(category || "");
+            const categoryName = String(category || "").trim();
             const matches = products.filter(product => {
-                const productCategory = String(product.category || "").toLowerCase();
                 const productName = String(product.name || "").toLowerCase();
                 if (categoryName === "Top Deals") return Number(product.mrp) > Number(product.price);
-                if (categoryName === "Grocery & Stationery") {
-                    return productCategory.includes("grocer") || productCategory.includes("stationery");
-                }
-                if (categoryName === "Grocery & Kitchen") {
-                    return productCategory.includes("grocer") || productCategory.includes("dairy") || productCategory.includes("kitchen");
-                }
-                if (categoryName === "Snacks & Drinks") {
-                    return productCategory.includes("snack") || productCategory.includes("drink") || productCategory.includes("beverage");
-                }
-                if (categoryName === "Stationery") return productCategory.includes("stationery");
-                if (categoryName === "Skin & Hair Care") {
-                    return productCategory.includes("skin") || productCategory.includes("hair") ||
-                        productCategory.includes("beauty") || productCategory.includes("care");
-                }
                 if (categoryName === "Buy 1 Get 1") {
                     return productName.includes("bogo") || productName.includes("buy 1") ||
                         productName.includes("combo") || productName.includes("2 pcs");
                 }
-                return false;
+                return normalizeCategoryName(product.category, product.name) === categoryName;
             });
 
             if (categoryName === "Top Deals") {
@@ -4800,21 +4858,33 @@
             return card;
         }
 
+        function showMcEmptyState(container, message) {
+            const empty = document.createElement("div");
+            empty.className = "mc-new-empty-state";
+            empty.textContent = message;
+            container.replaceChildren(empty);
+        }
+
         function renderMcNewRows() {
             const rowDefinitions = [
-                ["row-gks", "Grocery & Stationery"],
-                ["row-gk", "Grocery & Kitchen"],
+                ["row-gk", "Groceries & Kitchen"],
                 ["row-sd", "Snacks & Drinks"],
-                ["row-st", "Stationery"]
+                ["row-st", "Stationery & Copy-Pen"]
             ];
             rowDefinitions.forEach(([id, category]) => {
                 const row = document.getElementById(id);
                 if (!row) return;
                 const fragment = document.createDocumentFragment();
-                getMcCategoryProducts(category).slice(0, 10).forEach(product => {
+                const categoryProducts = getMcCategoryProducts(category);
+                categoryProducts.slice(0, 10).forEach(product => {
                     fragment.appendChild(createMcProductCard(product));
                 });
                 row.replaceChildren(fragment);
+                const seeAllButton = row.parentElement?.querySelector(".mc-new-see-all");
+                if (seeAllButton) seeAllButton.hidden = categoryProducts.length === 0;
+                if (!categoryProducts.length) {
+                    showMcEmptyState(row, "इस श्रेणी में अभी उत्पाद उपलब्ध नहीं हैं।");
+                }
             });
         }
 
@@ -4851,6 +4921,7 @@
             if (!modal || !title) return;
 
             const wasOpen = !modal.hidden;
+            const previousCategory = title.textContent.trim();
             if (!wasOpen) {
                 mcNewPreviousFocus = document.activeElement;
                 mcNewPreviousOverflow = document.body.style.overflow;
@@ -4863,11 +4934,18 @@
                 const backButton = document.getElementById("mc-new-back-btn");
                 if (backButton) backButton.focus();
             }
+            if (!wasOpen || previousCategory !== category) {
+                MincartHistory.push({ view: "category", category, page: currentPage });
+            }
         }
 
-        function closeMcCategoryPage() {
+        function closeMcCategoryPage(skipHistory = false) {
             const modal = document.getElementById("mc-new-cat-modal");
             if (!modal || modal.hidden) return;
+            if (!skipHistory && MincartHistory.current().view === "category") {
+                MincartHistory.back();
+                return;
+            }
             modal.hidden = true;
             document.body.style.overflow = mcNewPreviousOverflow;
             if (mcNewPreviousFocus instanceof HTMLElement) mcNewPreviousFocus.focus();
@@ -4905,7 +4983,7 @@
                 const productButton = event.target.closest("[data-mc-product-id]");
                 if (productButton) {
                     const productId = Number(productButton.dataset.mcProductId);
-                    closeMcCategoryPage();
+                    closeMcCategoryPage(true);
                     openQuickView(productId);
                 }
             });
@@ -4950,17 +5028,25 @@
             }
         } catch (e) {}
 
-        function toggleOrdersModal() {
+        function toggleOrdersModal(skipHistory = false) {
             const modal = document.getElementById("orders-modal");
             const backdrop = document.getElementById("orders-backdrop");
             const isOpen = modal.style.display === "block";
+            if (isOpen) {
+                if (!skipHistory && MincartHistory.current().view === "orders") {
+                    MincartHistory.back();
+                    return;
+                }
+                modal.style.display = "none";
+                backdrop.style.display = "none";
+                return;
+            }
             modal.style.display = isOpen ? "none" : "block";
             backdrop.style.display = isOpen ? "none" : "block";
-            if (!isOpen) {
-                updateMincartAuthUI();
-                if (mincartUser) loadMyOrders();
-                else showOrdersLogin();
-            }
+            updateMincartAuthUI();
+            if (mincartUser) loadMyOrders();
+            else showOrdersLogin();
+            MincartHistory.push({ view: "orders", page: currentPage });
         }
 
         function reorderPastOrder(idx) {
@@ -4972,7 +5058,7 @@
             updateCartUI();
             scheduleCouponRevalidation();
             renderProducts();
-            toggleOrdersModal();
+            toggleOrdersModal(true);
             toggleCart();
             showToast(`Added items from #${o.id} to cart!`);
         }
@@ -5051,6 +5137,7 @@
             setMincartAccountView(true);
             const modal = document.getElementById("accountModal");
             if (modal) modal.style.display = "flex";
+            MincartHistory.push({ view: "account", page: currentPage });
         }
 
         function renderMincartAccount() {
@@ -5067,7 +5154,11 @@
             if (status) status.textContent = "Secure Min-Cart account active";
         }
 
-        function closeMincartAccount() {
+        function closeMincartAccount(skipHistory = false) {
+            if (!skipHistory && ["account", "settings"].includes(MincartHistory.current().view)) {
+                MincartHistory.back();
+                return;
+            }
             const modal = document.getElementById("accountModal");
             if (modal) modal.style.display = "none";
             if (returnToLoginAfterSettings) {
@@ -5077,12 +5168,12 @@
         }
 
         function openAccountOrders() {
-            closeMincartAccount();
+            closeMincartAccount(true);
             window.openMyOrdersModal();
         }
 
         function editAccountDetails() {
-            closeMincartAccount();
+            closeMincartAccount(true);
             window.openLoginModal();
         }
 
@@ -5267,7 +5358,17 @@
         function toggleAIChat() {
             const panel = document.getElementById("ai-chat-panel");
             if (!panel) return;
-            panel.style.display = panel.style.display === "flex" ? "none" : "flex";
+            const isOpen = panel.style.display === "flex";
+            if (isOpen) {
+                if (MincartHistory.current().view === "ai") {
+                    MincartHistory.back();
+                    return;
+                }
+                panel.style.display = "none";
+                return;
+            }
+            panel.style.display = "flex";
+            MincartHistory.push({ view: "ai", page: currentPage });
             if (panel.style.display === "flex") {
                 const input = document.getElementById("ai-input");
                 if (input) input.focus();
@@ -5409,12 +5510,22 @@
             const modal = document.getElementById("spin-modal");
             const backdrop = document.getElementById("spin-backdrop");
             const isOpen = modal.style.display === "block";
-            if (isOpen) stopMiniGames();
+            if (isOpen) {
+                if (MincartHistory.current().view === "spin") {
+                    MincartHistory.back();
+                    return;
+                }
+                stopMiniGames();
+                modal.style.display = "none";
+                backdrop.style.display = "none";
+                return;
+            }
             modal.style.display = isOpen ? "none" : "block";
             backdrop.style.display = isOpen ? "none" : "block";
-            if (!isOpen && document.getElementById("memory-grid").children.length === 0) {
+            if (document.getElementById("memory-grid").children.length === 0) {
                 initMemoryGame();
             }
+            MincartHistory.push({ view: "spin", page: currentPage });
         }
 
         function switchFunGame(name, btn) {
@@ -5751,7 +5862,7 @@
             showToast(`Added to cart: ${item.name}`);
             const categoryModal = document.getElementById("mc-new-cat-modal");
             if (categoryModal && !categoryModal.hidden) {
-                document.getElementById("mc-new-back-btn")?.click();
+                closeMcCategoryPage(true);
             }
             const modal = document.getElementById("cart-modal");
             const backdrop = document.getElementById("cart-backdrop");
@@ -5759,6 +5870,7 @@
             if (backdrop) backdrop.style.display = "block";
             const floatBar = document.getElementById("floating-cart-bar");
             if (floatBar) floatBar.style.display = "none";
+            MincartHistory.push({ view: "cart", page: currentPage });
             const nameInput = document.getElementById("cust-name");
             if (nameInput) setTimeout(() => nameInput.focus(), 120);
         }
@@ -5972,7 +6084,7 @@
                 if (couponDiscountValue) couponDiscountValue.textContent = "0";
                 if (coinRow) coinRow.style.display = "none";
                 if (coinValueEl) coinValueEl.textContent = "0.00";
-                feeNoteEl.textContent = "(₹199+ par Free 30-Min Delivery, warna ₹25 / ₹199+ पर मुफ़्त डिलीवरी)";
+                feeNoteEl.textContent = "(₹199+ par Free 10 - 30 mins Delivery, warna ₹25 / ₹199+ पर मुफ़्त डिलीवरी)";
                 const couponStatus = document.getElementById("coupon-status");
                 if (couponStatus && !activeCoupon) couponStatus.textContent = "";
                 const floatBar = document.getElementById("floating-cart-bar");
@@ -6221,6 +6333,10 @@
             const backdrop = document.getElementById("cart-backdrop");
             const isOpen = modal.style.display === "block";
             if (isOpen) {
+                if (MincartHistory.current().view === "cart") {
+                    MincartHistory.back();
+                    return;
+                }
                 modal.style.display = "none";
                 backdrop.style.display = "none";
                 if (buyNowItem) {
@@ -6231,13 +6347,14 @@
             } else {
                 const categoryModal = document.getElementById("mc-new-cat-modal");
                 if (categoryModal && !categoryModal.hidden) {
-                    document.getElementById("mc-new-back-btn")?.click();
+                    closeMcCategoryPage(true);
                 }
                 updateCartUI();
                 modal.style.display = "block";
                 backdrop.style.display = "block";
                 const floatBar = document.getElementById("floating-cart-bar");
                 if (floatBar) floatBar.style.display = "none";
+                MincartHistory.push({ view: "cart", page: currentPage });
             }
         }
 
@@ -6570,21 +6687,21 @@
 
         const i18n = {
             both: {
-                brandTagline: "⚡ 10 & 30-Min Fast Delivery • 10 और 30 मिनट में डिलीवरी",
+                brandTagline: "⚡ 10 - 30 mins Delivery • 10 - 30 मिनट में डिलीवरी",
                 searchPlaceholder: "Search Grocery, Stationery, Snacks... / किराना, स्टेशनरी, स्नैक्स खोजें...",
                 settingsBtn: "Settings",
                 cartBtn: "Cart / कार्ट",
-                bannerBadge: "30-Min Express Delivery • 30 मिनट एक्सप्रेस डिलीवरी",
-                bannerTitle: "Daily Essentials Delivered in 30 & 10 Minutes!",
+                bannerBadge: "10 - 30 mins Delivery • 10 - 30 मिनट में डिलीवरी",
+                bannerTitle: "Daily Essentials Delivered in 10 - 30 mins!",
                 bannerSubHi: "किराना, स्टेशनरी, फ़ास्ट फ़ूड, हार्डवेयर और रोज़मर्रा का सामान — सिर्फ़ 30 मिनट में आपके घर!",
                 bannerDesc: "Groceries, Dairy, Stationery, Fast Food & Snacks, Hardware & Home Care — sab kuch ek hi jagah.",
                 catHeadingTitle: "Shop by Category / श्रेणी चुनें",
-                catHeadingSub: "⚡ All Categories in 30 Min • सभी श्रेणियाँ 30 मिनट में",
+                catHeadingSub: "⚡ All Categories in 10 - 30 mins • सभी श्रेणियाँ 10 - 30 मिनट में",
                 productsHeading: 'Popular Products <small>/ लोकप्रिय उत्पाद</small>',
                 showAll: "✕ Show All / सभी देखें",
                 sortOptions: ["Sort: Featured", "Price: Low → High", "Price: High → Low", "Best Discount %", "❤️ Favorites Only"],
                 quickCategories: ["All", "Groceries", "Dairy", "Stationery", "Snacks", "Hardware"],
-                trustLabels: ["⚡ 10-Min & 30-Min Delivery", "🚚 Free Delivery on ₹199+", "🛡️ Fresh & Quality Checked", "↩️ Instant Damaged-Item Refund"],
+                trustLabels: ["⚡ 10 - 30 mins", "🚚 Free Delivery on ₹199+", "🛡️ Fresh & Quality Checked", "↩️ Instant Damaged-Item Refund"],
                 cartTitle: "Your Min-cart Cart / आपका कार्ट",
                 subtotalLabel: "To Pay / कुल देय:",
                 namePlaceholder: "Your Name / आपका नाम",
@@ -6594,27 +6711,27 @@
                 settingsTitle: "⚙️ Settings / सेटिंग्स",
                 langLabel: "Choose Language / भाषा चुनें",
                 replayBtn: "⚡ Replay Welcome Intro / वेलकम स्क्रीन फिर देखें",
-                footer: "© 2026 Min-cart • 30-Min Express Delivery (30 मिनट में तेज़ डिलीवरी) • All rights reserved.",
+                footer: "© 2026 Min-cart • 10 - 30 mins Delivery (10 - 30 मिनट में डिलीवरी) • All rights reserved.",
                 addBtn: "+ ADD",
                 buyNowBtn: "Buy Now",
                 eta: "⚡ 30 min / 30 मिनट"
             },
             en: {
-                brandTagline: "⚡ 10 & 30-Min Fast Delivery",
+                brandTagline: "⚡ 10 - 30 mins Delivery",
                 searchPlaceholder: "Search Grocery, Stationery, Snacks, Hardware...",
                 settingsBtn: "Settings",
                 cartBtn: "Cart",
-                bannerBadge: "30-Min Express Delivery",
-                bannerTitle: "Daily Essentials Delivered in 30 & 10 Minutes!",
+                bannerBadge: "10 - 30 mins Delivery",
+                bannerTitle: "Daily Essentials Delivered in 10 - 30 mins!",
                 bannerSubHi: "Groceries, Stationery, Fast Food, Hardware & Home Care",
                 bannerDesc: "Everything you need for home and study — delivered fresh to your doorstep in 30 minutes.",
                 catHeadingTitle: "Shop by Category",
-                catHeadingSub: "⚡ All Categories in 30 Min",
+                catHeadingSub: "⚡ All Categories in 10 - 30 mins",
                 productsHeading: "Popular Products",
                 showAll: "✕ Show All",
                 sortOptions: ["Sort: Featured", "Price: Low → High", "Price: High → Low", "Best Discount %", "❤️ Favorites Only"],
                 quickCategories: ["All", "Groceries", "Dairy", "Stationery", "Snacks", "Hardware"],
-                trustLabels: ["⚡ 10-Min & 30-Min Delivery", "🚚 Free Delivery on ₹199+", "🛡️ Fresh & Quality Checked", "↩️ Instant Damaged-Item Refund"],
+                trustLabels: ["⚡ 10 - 30 mins", "🚚 Free Delivery on ₹199+", "🛡️ Fresh & Quality Checked", "↩️ Instant Damaged-Item Refund"],
                 cartTitle: "Your Min-cart Cart",
                 subtotalLabel: "To Pay:",
                 namePlaceholder: "Your Name",
@@ -6624,7 +6741,7 @@
                 settingsTitle: "⚙️ Settings",
                 langLabel: "Choose Language",
                 replayBtn: "⚡ Replay Welcome Intro",
-                footer: "© 2026 Min-cart • 30-Min Express Delivery • All rights reserved.",
+                footer: "© 2026 Min-cart • 10 - 30 mins Delivery • All rights reserved.",
                 addBtn: "+ ADD",
                 buyNowBtn: "Buy Now",
                 eta: "⚡ 30 min"
@@ -6670,6 +6787,7 @@
             setMincartAccountView(Boolean(mincartUser));
             const modal = document.getElementById("accountModal");
             if (modal) modal.style.display = "flex";
+            MincartHistory.push({ view: "settings", page: currentPage });
         }
 
         function setLanguage(lang) {
@@ -6739,7 +6857,7 @@
             document.getElementById("qv-title").textContent = p.name;
             document.getElementById("qv-img").src = p.img;
             document.getElementById("qv-hi").textContent = p.hi;
-            document.getElementById("qv-meta").textContent = `${p.category} • ${p.unit} • ⚡ 30-Min Express Delivery`;
+            document.getElementById("qv-meta").textContent = `${p.category} • ${p.unit} • ⚡ 10 - 30 mins`;
             const save = p.mrp > p.price ? ` (Save ₹${p.mrp - p.price})` : "";
             document.getElementById("qv-price-row").innerHTML = `₹${p.price} <span style="font-size:13px; color:#94a3b8; text-decoration:line-through; font-weight:600;">₹${p.mrp}</span><span style="font-size:12px; color:#0c831f; margin-left:6px;">${save}</span>`;
             const available = productIsAvailable(p);
@@ -6748,12 +6866,25 @@
             addButton.disabled = !available;
             buyButton.disabled = !available;
             addButton.onclick = () => { addToCart(p.id); closeQuickView(); };
-            buyButton.onclick = () => { closeQuickView(); buyNow(p.id); };
+            buyButton.onclick = () => {
+                closeQuickView(true);
+                MincartHistory.replace({ view: "cart", page: currentPage });
+                buyNow(p.id);
+            };
             document.getElementById("quickview-modal").style.display = "block";
             document.getElementById("quickview-backdrop").style.display = "block";
+            MincartHistory.push({
+                view: "quickview",
+                productId: p.id,
+                page: currentPage
+            });
         }
 
-        function closeQuickView() {
+        function closeQuickView(skipHistory = false) {
+            if (!skipHistory && MincartHistory.current().view === "quickview") {
+                MincartHistory.back();
+                return;
+            }
             document.getElementById("quickview-modal").style.display = "none";
             document.getElementById("quickview-backdrop").style.display = "none";
         }
@@ -6879,7 +7010,8 @@
 
         function replaySplash() {
             returnToLoginAfterSettings = false;
-            closeMincartAccount();
+            closeMincartAccount(true);
+            MincartHistory.replace({ view: "home", page: "home" });
             document.body.classList.remove("mp-ready");
             const splash = document.getElementById("mp-splash");
             if (splash) {
@@ -6902,6 +7034,7 @@
             document.getElementById("auto-location-box").setAttribute("aria-expanded", "true");
             document.getElementById("locationModal").style.display = "flex";
             document.body.style.overflow = "hidden";
+            MincartHistory.push({ view: "location", page: currentPage });
 
             setTimeout(() => {
                 if (typeof L === "undefined") {
@@ -6973,6 +7106,10 @@
 
         function closeLocationModal(event) {
             if (event && event.target !== document.getElementById("locationModal")) return;
+            if (MincartHistory.current().view === "location") {
+                MincartHistory.back();
+                return;
+            }
             document.getElementById("locationModal").style.display = "none";
             document.getElementById("auto-location-box").setAttribute("aria-expanded", "false");
             document.body.style.overflow = "";
@@ -7310,7 +7447,7 @@
             <div id="account-actions-section" style="display:grid; gap:9px; margin-top:16px;">
                 <button type="button" onclick="openAccountOrders()" style="padding:11px; background:#0c831f; color:#fff; border:none; border-radius:9px; font-weight:800; cursor:pointer;">📦 My Orders</button>
                 <button type="button" onclick="editAccountDetails()" style="padding:11px; background:#e5e7eb; color:#1f2937; border:none; border-radius:9px; font-weight:800; cursor:pointer;">✏️ Edit Name / Address</button>
-                <button type="button" onclick="closeMincartAccount(); toggleFavoritesModal();" style="padding:11px; background:#fef3c7; color:#92400e; border:none; border-radius:9px; font-weight:800; cursor:pointer;">❤️ Favorites</button>
+                <button type="button" onclick="closeMincartAccount(true); toggleFavoritesModal();" style="padding:11px; background:#fef3c7; color:#92400e; border:none; border-radius:9px; font-weight:800; cursor:pointer;">❤️ Favorites</button>
                 <button type="button" onclick="logoutFromAccount()" style="padding:11px; background:#fee2e2; color:#b91c1c; border:none; border-radius:9px; font-weight:800; cursor:pointer;">Logout</button>
             </div>
             <div id="account-settings-section" style="margin-top:18px; padding-top:16px; border-top:1px solid #e2e8f0;">

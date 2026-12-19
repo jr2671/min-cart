@@ -4,6 +4,195 @@ let ordersFetchPending = false;
 let pendingVerifyPhone = "";
 let pendingPinResetPhone = "";
 
+window.MincartHistory = (function () {
+    const HISTORY_KEY = "mincartView";
+    let currentState = { view: "home", page: "home", scrollY: 0 };
+    let applyingState = false;
+
+    function getCurrentPage() {
+        return typeof currentPage === "undefined"
+            ? "home"
+            : currentPage;
+    }
+
+    function normalize(state) {
+        const source = state && typeof state === "object" ? state : {};
+        const normalized = {
+            view: source.view || "home",
+            page: source.page || getCurrentPage(),
+            scrollY: Number.isFinite(source.scrollY) ? source.scrollY : window.scrollY
+        };
+        if (source.category) normalized.category = source.category;
+        if (source.productId) normalized.productId = source.productId;
+        return normalized;
+    }
+
+    function sameState(left, right) {
+        return left.view === right.view &&
+            left.page === right.page &&
+            left.category === right.category &&
+            left.productId === right.productId;
+    }
+
+    function write(method, state) {
+        const normalized = normalize(state);
+        history[method](
+            Object.assign({}, history.state || {}, { [HISTORY_KEY]: normalized }),
+            "",
+            window.location.pathname + window.location.search
+        );
+        currentState = normalized;
+        return normalized;
+    }
+
+    function closeAllViews() {
+        [
+            "cart-modal", "cart-backdrop", "favorites-modal", "favorites-backdrop",
+            "orders-modal", "orders-backdrop", "ai-chat-panel", "spin-modal",
+            "spin-backdrop", "quickview-modal", "quickview-backdrop",
+            "scan-modal", "scan-backdrop", "locationModal", "loginModal",
+            "accountModal", "myOrdersModal"
+        ].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.style.display = "none";
+        });
+        const categoryModal = document.getElementById("mc-new-cat-modal");
+        if (categoryModal) categoryModal.hidden = true;
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        document.body.style.overflow = "";
+        const loginPin = document.getElementById("loginPin");
+        if (loginPin) loginPin.value = "";
+        const forgotPinPanel = document.getElementById("forgotPinPanel");
+        if (forgotPinPanel) forgotPinPanel.style.display = "none";
+        const forgotPinOtpFields = document.getElementById("forgotPinOtpFields");
+        if (forgotPinOtpFields) forgotPinOtpFields.style.display = "none";
+        if (typeof stopScanCamera === "function") stopScanCamera();
+        if (typeof stopMiniGames === "function") stopMiniGames();
+        if (typeof orderPollingInterval !== "undefined" && orderPollingInterval) {
+            clearInterval(orderPollingInterval);
+            orderPollingInterval = null;
+        }
+    }
+
+    function restore(state) {
+        const normalized = normalize(state);
+        currentState = normalized;
+        applyingState = true;
+        closeAllViews();
+        try {
+            if (typeof showPage === "function") {
+                showPage(normalized.page === "categories"
+                    ? "categories"
+                    : normalized.page === "express10" ? "express10" : "home");
+            }
+            switch (normalized.view) {
+                case "categories":
+                    if (typeof showPage === "function") showPage("categories");
+                    break;
+                case "express10":
+                    if (typeof showPage === "function") showPage("express10");
+                    break;
+                case "category":
+                    if (typeof window.openMcCategoryPage === "function") {
+                        window.openMcCategoryPage(normalized.category);
+                    }
+                    break;
+                case "cart":
+                    if (typeof toggleCart === "function") toggleCart();
+                    break;
+                case "favorites":
+                    if (typeof toggleFavoritesModal === "function") toggleFavoritesModal();
+                    break;
+                case "orders":
+                    if (typeof toggleOrdersModal === "function") toggleOrdersModal();
+                    break;
+                case "ai":
+                    if (typeof toggleAIChat === "function") toggleAIChat();
+                    break;
+                case "spin":
+                    if (typeof toggleSpinModal === "function") toggleSpinModal();
+                    break;
+                case "quickview":
+                    if (typeof openQuickView === "function") openQuickView(normalized.productId);
+                    break;
+                case "scan":
+                    if (typeof toggleScanModal === "function") toggleScanModal();
+                    break;
+                case "location":
+                    if (typeof openLocationModal === "function") openLocationModal();
+                    break;
+                case "login":
+                    if (typeof window.openLoginModal === "function") window.openLoginModal();
+                    break;
+                case "account":
+                    if (typeof openMincartAccount === "function") openMincartAccount();
+                    break;
+                case "settings":
+                    if (typeof toggleSettings === "function") toggleSettings();
+                    break;
+                case "my-orders":
+                    if (typeof window.openMyOrdersModal === "function") window.openMyOrdersModal();
+                    break;
+                case "search": {
+                    const searchInput = document.getElementById("search-input");
+                    if (searchInput) searchInput.focus();
+                    break;
+                }
+            }
+        } finally {
+            applyingState = false;
+        }
+        window.requestAnimationFrame(() => {
+            window.scrollTo(0, normalized.scrollY || 0);
+        });
+    }
+
+    function init() {
+        currentState = normalize({ view: "home", page: "home" });
+        write("replaceState", currentState);
+        window.addEventListener("popstate", event => {
+            const state = event.state && event.state[HISTORY_KEY];
+            restore(state || { view: "home", page: "home" });
+        });
+    }
+
+    return {
+        init,
+        push: function (state) {
+            if (applyingState) return currentState;
+            const normalized = normalize(state);
+            if (sameState(currentState, normalized)) return currentState;
+            return write("pushState", normalized);
+        },
+        replace: function (state) {
+            if (applyingState) return currentState;
+            return write("replaceState", state);
+        },
+        back: function () {
+            if (currentState.view === "home") return false;
+            history.back();
+            return true;
+        },
+        isApplying: function () {
+            return applyingState;
+        },
+        current: function () {
+            return currentState;
+        }
+    };
+})();
+
+window.MincartHistory.init();
+
+const pageSearchInput = document.getElementById("search-input");
+if (pageSearchInput) {
+    pageSearchInput.addEventListener("focus", () => {
+        if (!window.MincartHistory.isApplying()) {
+            window.MincartHistory.push({ view: "search", page: currentPage });
+        }
+    });
+}
+
 window.aiChatRequest = async function (messages, cart) {
     const language = localStorage.getItem("mincart_lang") || "both";
     const csrfInput = document.querySelector("#ai-chat-form input[name='csrfmiddlewaretoken']");
@@ -57,10 +246,13 @@ window.MincartCartStorage = Object.freeze({
 
     function filterCategory(category, clickedBtn) {
         document.querySelectorAll(".cat-btn").forEach(btn => btn.classList.remove("active"));
-        clickedBtn.classList.add("active");
+        if (clickedBtn) clickedBtn.classList.add("active");
+        const normalize = value => String(value || "").trim().toLowerCase();
+        const selected = normalize(category);
 
         document.querySelectorAll(".product-card").forEach(card => {
-            card.style.display = category === "all" || card.getAttribute("data-category") === category
+            card.style.display = selected === "all" ||
+                normalize(card.getAttribute("data-category")) === selected
                 ? "flex"
                 : "none";
         });
@@ -120,6 +312,7 @@ window.openLoginModal = function () {
     if (nameInput && savedUser?.name) nameInput.value = savedUser.name;
     if (addressInput && savedUser?.house_address) addressInput.value = savedUser.house_address;
     document.getElementById("loginPin")?.focus();
+    window.MincartHistory.push({ view: "login", page: currentPage });
 };
 
 window.openMyOrdersModal = function () {
@@ -131,9 +324,14 @@ window.openMyOrdersModal = function () {
     } else {
         showCustomerAuthView();
     }
+    window.MincartHistory.push({ view: "my-orders", page: currentPage });
 };
 
-window.closeLoginModal = function () {
+window.closeLoginModal = function (skipHistory = false) {
+    if (!skipHistory && window.MincartHistory.current().view === "login") {
+        window.MincartHistory.back();
+        return;
+    }
     const modal = document.getElementById("loginModal");
     if (modal) modal.style.display = "none";
     const pinInput = document.getElementById("loginPin");
@@ -276,7 +474,11 @@ window.submitPinReset = async function () {
     }
 };
 
-window.closeMyOrdersModal = function () {
+window.closeMyOrdersModal = function (skipHistory = false) {
+    if (!skipHistory && window.MincartHistory.current().view === "my-orders") {
+        window.MincartHistory.back();
+        return;
+    }
     const modal = document.getElementById("myOrdersModal");
     if (modal) modal.style.display = "none";
     if (orderPollingInterval) {
@@ -303,7 +505,7 @@ window.submitCustomerLogin = async function () {
     try {
         const loggedIn = await window.customerLogin();
         if (loggedIn) {
-            window.closeLoginModal();
+            window.closeLoginModal(true);
             window.openMyOrdersModal();
         }
     } catch (error) {
@@ -545,15 +747,11 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
 
     const CATEGORY_NAMES = Object.freeze([
         "Top Deals",
-        "Groceries",
-        "Grocery & Stationery",
-        "Grocery & Kitchen",
-        "Snacks",
+        "Groceries & Kitchen",
         "Snacks & Drinks",
-        "Stationery",
+        "Stationery & Copy-Pen",
         "Skin & Hair Care",
         "Buy 1 Get 1",
-        "Dairy",
         "Hardware"
     ]);
     const FALLBACK_IMAGE = "/static/images/min-cart-logo.svg";
@@ -603,6 +801,32 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
     let mcPreviousFocus = null;
     let mcPreviousOverflow = "";
 
+    function normalizeCategoryName(categoryName, productName = "") {
+        const category = String(categoryName || "").trim().toLowerCase();
+        const name = String(productName || "").trim().toLowerCase();
+        const stationeryName = /stationery|notebook|pen|pencil|copy|sticky notes|glue|scissors/.test(name);
+        if (stationeryName || ["stationery", "stationery & copy-pen"].includes(category)) {
+            return "Stationery & Copy-Pen";
+        }
+        if ([
+            "groceries", "grocery", "grocery & kitchen", "groceries & kitchen",
+            "grocery & stationery", "kitchen", "dairy", "bread", "milk"
+        ].includes(category)) {
+            return "Groceries & Kitchen";
+        }
+        if ([
+            "snacks", "snacks & fast food", "snacks & drinks", "drinks", "beverages"
+        ].includes(category)) {
+            return "Snacks & Drinks";
+        }
+        if (["skin care", "hair care", "skin & hair care", "personal care"].includes(category)) {
+            return "Skin & Hair Care";
+        }
+        if (category === "hardware") return "Hardware";
+        if (category === "dairy") return "Groceries & Kitchen";
+        return String(categoryName || "Other").trim();
+    }
+
     function mcEsc(value) {
         return String(value == null ? "" : value).replace(/[&<>"']/g, character => ({
             "&": "&amp;",
@@ -649,7 +873,7 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
                 id: index + 1,
                 product_id: productId,
                 name: String(product.name || "Unnamed product").trim(),
-                category: String(product.category || "Other").trim(),
+                category: normalizeCategoryName(product.category, product.name),
                 price,
                 mrp,
                 unit: String(product.unit || "").trim(),
@@ -682,41 +906,11 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
                     (a.mrp - a.price) / (a.mrp || 1)
                 ));
         }
-        if (group === "grocery & stationery") {
+        const normalizedGroup = normalizeCategoryName(groupName);
+        if (["groceries & kitchen", "snacks & drinks", "stationery & copy-pen",
+            "skin & hair care", "hardware"].includes(normalizedGroup.toLowerCase())) {
             return mcAllProducts.filter(product =>
-                ["groceries", "grocery", "kitchen", "stationery", "dairy"]
-                    .includes(category(product))
-            );
-        }
-        if (group === "groceries") {
-            return mcAllProducts.filter(product =>
-                ["groceries", "grocery"].includes(category(product))
-            );
-        }
-        if (group === "grocery & kitchen") {
-            return mcAllProducts.filter(product =>
-                ["groceries", "grocery", "kitchen", "dairy"].includes(category(product))
-            );
-        }
-        if (group === "snacks & drinks") {
-            return mcAllProducts.filter(product =>
-                ["snacks & fast food", "snacks", "drinks", "beverages"]
-                    .includes(category(product))
-            );
-        }
-        if (group === "snacks") {
-            return mcAllProducts.filter(product =>
-                ["snacks", "snacks & fast food", "drinks", "beverages"]
-                    .includes(category(product))
-            );
-        }
-        if (group === "stationery") {
-            return mcAllProducts.filter(product => category(product) === "stationery");
-        }
-        if (group === "skin & hair care") {
-            return mcAllProducts.filter(product =>
-                ["personal care", "skin care", "hair care", "skin & hair care"]
-                    .includes(category(product))
+                normalizeCategoryName(product.category, product.name) === normalizedGroup
             );
         }
         if (group === "buy 1 get 1") {
@@ -724,16 +918,10 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
                 product.is_bogo || /(?:bogo|buy\s*1|get\s*1|combo)/i.test(name(product))
             );
         }
-        if (group === "dairy") {
-            return mcAllProducts.filter(product =>
-                ["dairy", "bread", "milk"].includes(category(product))
-            );
-        }
-        if (group === "hardware") {
-            return mcAllProducts.filter(product => category(product) === "hardware");
-        }
         if (group === "all") return mcAllProducts.slice();
-        return mcAllProducts.filter(product => category(product) === group);
+        return mcAllProducts.filter(product =>
+            normalizeCategoryName(product.category, product.name).toLowerCase() === group
+        );
     }
 
     function createMcProductCard(product) {
@@ -812,24 +1000,26 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
 
     function renderMcHomeSections() {
         const rows = [
-            { elId: "row-gks", group: "Grocery & Stationery" },
-            { elId: "row-gk", group: "Grocery & Kitchen" },
+            { elId: "row-gk", group: "Groceries & Kitchen" },
             { elId: "row-sd", group: "Snacks & Drinks" },
-            { elId: "row-st", group: "Stationery" }
+            { elId: "row-st", group: "Stationery & Copy-Pen" }
         ];
 
         rows.forEach(row => {
             const container = document.getElementById(row.elId);
             if (!container) return;
             const fragment = document.createDocumentFragment();
-            mcFilterByGroup(row.group).slice(0, 10).forEach(product => {
+            const categoryProducts = mcFilterByGroup(row.group);
+            categoryProducts.slice(0, 10).forEach(product => {
                 fragment.appendChild(createMcProductCard(product));
             });
             container.replaceChildren(fragment);
             if (typeof window.syncCategoryCartControls === "function") {
                 window.syncCategoryCartControls();
             }
-            if (!container.hasChildNodes()) {
+            const seeAllButton = container.parentElement?.querySelector(".mc-new-see-all");
+            if (seeAllButton) seeAllButton.hidden = categoryProducts.length === 0;
+            if (!categoryProducts.length) {
                 showMcEmptyState(container, "इस श्रेणी में अभी उत्पाद उपलब्ध नहीं हैं।");
             }
         });
@@ -840,6 +1030,7 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
         let mpDealPaused = false;
         let mpDeals = [];
         let mpDealsInitialized = false;
+        let mpDealSwitchToken = 0;
 
             function getMpDeals() {
                 const liveDeals = mcAllProducts.filter(product =>
@@ -899,11 +1090,36 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
                 dots.replaceChildren(fragment);
             }
 
-            function showMpDeal(index) {
+            function preloadMpDealImages() {
+                mpDeals.forEach(product => {
+                    const image = new Image();
+                    image.src = mcSafeImg(product.image_url);
+                });
+            }
+
+            async function showMpDeal(index) {
                 const stage = document.getElementById("tdSlideStage");
                 if (!stage || !mpDeals.length) return;
-                mpDealIndex = (index + mpDeals.length) % mpDeals.length;
-                const card = createMpDealCard(mpDeals[mpDealIndex]);
+                const nextIndex = (index + mpDeals.length) % mpDeals.length;
+                const nextProduct = mpDeals[nextIndex];
+                const switchToken = ++mpDealSwitchToken;
+                const preloader = new Image();
+                preloader.src = mcSafeImg(nextProduct.image_url);
+                try {
+                    if (typeof preloader.decode === "function") {
+                        await preloader.decode();
+                    } else {
+                        await new Promise(resolve => {
+                            preloader.onload = resolve;
+                            preloader.onerror = resolve;
+                        });
+                    }
+                } catch (error) {
+                    console.warn("Could not preload Top Deals image.", error);
+                }
+                if (switchToken !== mpDealSwitchToken) return;
+                mpDealIndex = nextIndex;
+                const card = createMpDealCard(nextProduct);
                 stage.replaceChildren(card);
                 updateMpDealDots();
                 requestAnimationFrame(() => {
@@ -938,6 +1154,7 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
                 }
                 mpDealsInitialized = true;
                 mpDeals = getMpDeals();
+                preloadMpDealImages();
                 mpDealIndex = 0;
                 showMpDeal(0);
 
@@ -1056,6 +1273,7 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
         if (!modal || !title) return;
 
         const wasOpen = !modal.hidden;
+        const previousCategory = mcActiveModalTab;
         if (!wasOpen) {
             mcPreviousFocus = document.activeElement;
             mcPreviousOverflow = document.body.style.overflow;
@@ -1074,11 +1292,22 @@ window.addEventListener("DOMContentLoaded", window.applySavedCustomerProfile, {o
             const backButton = document.getElementById("mc-new-back-btn");
             if (backButton) backButton.focus();
         }
+        if (!wasOpen || previousCategory !== category) {
+            window.MincartHistory.push({
+                view: "category",
+                category,
+                page: currentPage
+            });
+        }
     }
 
-    function closeMcCategoryPage() {
+    function closeMcCategoryPage(skipHistory = false) {
         const modal = document.getElementById("mc-new-cat-modal");
         if (!modal || modal.hidden) return;
+        if (!skipHistory && window.MincartHistory.current().view === "category") {
+            window.MincartHistory.back();
+            return;
+        }
         modal.hidden = true;
         document.body.style.overflow = mcPreviousOverflow;
         if (mcPreviousFocus instanceof HTMLElement) mcPreviousFocus.focus();
