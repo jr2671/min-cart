@@ -27,6 +27,21 @@
             font-family: 'Poppins', 'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif;
         }
 
+        .oos-badge {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.78);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            z-index: 3;
+        }
+
         :root {
             --mp-green: #ff7a00;
             --mp-green-dark: #e06500;
@@ -35,6 +50,17 @@
             --mp-gold: #f5b82e;
             --mp-bg: #ffffff;
             --mp-text: #1b2430;
+        }
+        @media (max-width: 768px) {
+            .popular-products-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 10px !important;
+                padding: 10px !important;
+            }
+            .popular-products-grid .product-card {
+                min-width: 0;
+                overflow: hidden;
+            }
         }
 
         body {
@@ -651,8 +677,8 @@
         }
         .fav-btn {
             position: absolute;
-            top: 34px;
-            left: 8px;
+            top: 8px;
+            right: 8px;
             width: 26px;
             height: 26px;
             border-radius: 50%;
@@ -2156,7 +2182,7 @@
         .product-discount-badge {
             position: absolute;
             top: 8px;
-            right: 8px;
+            left: 8px;
             background: #16a34a;
             color: #fff;
             font-size: 10px;
@@ -2348,6 +2374,8 @@
             justify-content: space-between;
             width: 100%;
             max-width: none;
+            min-width: 0;
+            overflow: hidden;
             margin: 0;
             box-sizing: border-box;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -2380,7 +2408,7 @@
 
         .product-eta {
             position: absolute;
-            top: 8px;
+            bottom: 8px;
             left: 8px;
             background: rgba(255, 255, 255, 0.95);
             color: var(--mp-green-dark);
@@ -2431,6 +2459,7 @@
             justify-content: space-between;
             gap: 8px;
             margin-top: auto;
+            flex-wrap: wrap;
         }
 
         .price-wrap {
@@ -2472,6 +2501,7 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            flex-wrap: wrap;
         }
         .buy-now-btn {
             background: #16a34a;
@@ -2604,6 +2634,18 @@
             flex-direction: column;
             gap: 10px;
             margin-top: 15px;
+        }
+
+        .checkout-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .checkout-field label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
         }
 
         .checkout-form input,
@@ -3767,8 +3809,14 @@
         </div>
 
         <form id="checkout-form" class="checkout-form" onsubmit="submitFinalOrder(event)">
-            <input type="text" id="cust-name" placeholder="Your Name / आपका नाम" required>
-            <input type="tel" id="cust-phone" inputmode="numeric" maxlength="10" placeholder="10-digit Mobile Number / 10 अंकों का मोबाइल नंबर" required oninput="updateCoinWalletFromPhone(this.value)">
+            <div class="checkout-field">
+                <label for="checkout-name">Customer Name / ग्राहक का नाम</label>
+                <input type="text" id="checkout-name" placeholder="Your Name / आपका नाम" required>
+            </div>
+            <div class="checkout-field">
+                <label for="checkout-phone">Mobile Number / मोबाइल नंबर</label>
+                <input type="tel" id="checkout-phone" inputmode="numeric" maxlength="10" placeholder="10-digit Mobile Number / 10 अंकों का मोबाइल नंबर" required oninput="updateCoinWalletFromPhone(this.value)">
+            </div>
             <div id="rewardCoinsBox" style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid #fcd34d; border-radius:10px; background:#fffbeb;">
                 <div>
                     <div style="font-size:13px; font-weight:800; color:#92400e;">🪙 Min-cart Reward Coins</div>
@@ -3813,6 +3861,7 @@
             <a id="upi-link" href="#" style="display: inline-block; background: #5f259f; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; margin-bottom: 15px;">
                 PhonePe / UPI App se Pay Karein
             </a>
+            <button type="button" id="cancel-upi-btn" class="btn-secondary" onclick="cancelUpiPayment()" style="width:100%; margin-bottom:12px;">Cancel / Payment Method Badlein</button>
             <div style="margin-top: 10px; text-align: left;">
                 <label for="utr-number" style="font-size: 13px;">Payment ke baad 12-digit UTR / Ref No. daalein:</label>
                 <input
@@ -4008,6 +4057,7 @@
         <div id="qv-hi" style="font-size:13px; font-weight:700; color:#0c831f;"></div>
         <div id="qv-meta" style="font-size:12.5px; color:#64748b; margin:4px 0 10px;"></div>
         <div id="qv-price-row" style="font-size:18px; font-weight:800; margin-bottom:12px;"></div>
+        <p id="qv-stock-warning" style="display:none; color:#b91c1c; font-size:12px; font-weight:800; margin-bottom:8px;">Out of Stock</p>
         <div style="display:flex; gap:8px;">
             <button type="button" id="qv-add-btn" class="add-btn" style="flex:1; padding:11px;">+ ADD TO CART</button>
             <button type="button" id="qv-buy-btn" class="buy-now-btn" style="flex:1; padding:11px;">Buy Now →</button>
@@ -4364,6 +4414,7 @@
                                 <button type="button" class="fav-btn" onclick="toggleFavorite(${p.id}, event)" aria-label="Favorite">${favorites.has(p.id) ? "❤️" : "🤍"}</button>
                                 ${p.mrp > p.price ? `<span class="product-discount-badge">${escapeHTML(Math.round((1 - p.price / p.mrp) * 100))}% OFF</span>` : ""}
                                 <span class="product-cat-tag">${escapeHTML(p.category)}</span>
+                                ${available ? "" : `<span class="oos-badge">Out of Stock</span>`}
                             </div>
                             ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
                             ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
@@ -4518,6 +4569,7 @@
                                 <button type="button" class="fav-btn" onclick="toggleFavorite(${p.id}, event)" aria-label="Favorite">${favorites.has(p.id) ? "❤️" : "🤍"}</button>
                                 ${p.mrp > p.price ? `<span class="product-discount-badge">${escapeHTML(Math.round((1 - p.price / p.mrp) * 100))}% OFF</span>` : ""}
                                 <span class="product-cat-tag">${escapeHTML(p.category)}</span>
+                                ${available ? "" : `<span class="oos-badge">Out of Stock</span>`}
                             </div>
                             ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
                             ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
@@ -4730,6 +4782,7 @@
                                 <button type="button" class="fav-btn" onclick="toggleFavorite(${p.id}, event)" aria-label="Favorite">${favorites.has(p.id) ? "❤️" : "🤍"}</button>
                                 ${p.mrp > p.price ? `<span class="product-discount-badge">${escapeHTML(Math.round((1 - p.price / p.mrp) * 100))}% OFF</span>` : ""}
                                 <span class="product-cat-tag">${escapeHTML(p.category)}</span>
+                                ${available ? "" : `<span class="oos-badge">Out of Stock</span>`}
                             </div>
                             ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
                             ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
@@ -5262,8 +5315,8 @@
                 mincartUser = {...result.user, auth_token: result.auth_token};
                 localStorage.setItem("mincart_user", JSON.stringify(mincartUser));
                 document.getElementById("mincart-login-pin").value = "";
-                const checkoutName = document.getElementById("cust-name");
-                const checkoutPhone = document.getElementById("cust-phone");
+                const checkoutName = document.getElementById("checkout-name");
+                const checkoutPhone = document.getElementById("checkout-phone");
                 const checkoutAddress = document.getElementById("cust-address");
                 if (checkoutName && mincartUser.name) checkoutName.value = mincartUser.name;
                 if (checkoutPhone && mincartUser.phone) checkoutPhone.value = mincartUser.phone;
@@ -5286,15 +5339,17 @@
             const lists = ["orders-modal-list"]
                 .map(id => document.getElementById(id))
                 .filter(Boolean);
-            const otpToken = localStorage.getItem("mincart_customer_token");
+            const loggedInPhone = mincartUser?.phone || localStorage.getItem("mincart_customer_phone");
+            const otpToken = mincartUser?.auth_token ||
+                localStorage.getItem("mincart_customer_token");
             if (!lists.length) return;
-            if (!otpToken) {
+            if (!loggedInPhone || !otpToken) {
                 lists.forEach(list => list.textContent = "Verify your mobile number with OTP using the Orders button to view order history.");
                 return;
             }
             lists.forEach(list => list.textContent = "Loading Min-Cart orders...");
             try {
-                const response = await fetch("/api/customer/my-orders/", {
+                const response = await fetch(`/api/orders/live/?phone=${encodeURIComponent(loggedInPhone)}`, {
                     headers: {Authorization: `Bearer ${otpToken}`}
                 });
                 const result = await response.json();
@@ -5731,6 +5786,22 @@
             }
         }
 
+        function resetPendingUpiPayment() {
+            if (!pendingUpiCheckout) return;
+            pendingUpiCheckout = null;
+            currentOrderId = null;
+            const upiBox = document.getElementById("upi-payment-box");
+            const checkoutForm = document.getElementById("checkout-form");
+            if (upiBox) upiBox.style.display = "none";
+            if (checkoutForm) checkoutForm.style.display = "flex";
+            updateCheckoutButtonText();
+        }
+
+        function cancelUpiPayment() {
+            resetPendingUpiPayment();
+            showToast("Payment method badalne ke liye checkout phir se khul gaya.");
+        }
+
         /* Game 4: 10s Tap Rush */
         let tapScore = 0;
         let tapBest = 0;
@@ -5904,6 +5975,7 @@
                 showToast(item ? "Yeh product stock mein nahi hai." : "Product nahi mila, page refresh karein.");
                 return;
             }
+            resetPendingUpiPayment();
             buyNowItem = { id: item.id, qty: 1 };
             updateCartUI();
             scheduleCouponRevalidation();
@@ -5920,7 +5992,7 @@
             const floatBar = document.getElementById("floating-cart-bar");
             if (floatBar) floatBar.classList.remove("show");
             MincartHistory.push({ view: "cart", page: currentPage });
-            const nameInput = document.getElementById("cust-name");
+            const nameInput = document.getElementById("checkout-name");
             if (nameInput) setTimeout(() => nameInput.focus(), 120);
         }
 
@@ -5935,6 +6007,7 @@
                 return;
             }
             cart[item.id] = (cart[item.id] || 0) + 1;
+            resetPendingUpiPayment();
             persistCart();
             showToast(`Added ${item.name} to cart`);
             const cartBtn = document.querySelector(".cart-btn");
@@ -5964,6 +6037,7 @@
         }
 
         function updateQty(id, delta) {
+            resetPendingUpiPayment();
             if (buyNowItem && buyNowItem.id === Number(id)) {
                 const product = resolveCartProduct(id);
                 const nextBuyNowQty = buyNowItem.qty + delta;
@@ -6017,7 +6091,7 @@
             const useText = document.getElementById("use-coins-text");
             const walletInfo = document.getElementById("walletCoinsInfo");
             const coinCheckbox = document.getElementById("use-coins-checkbox");
-            const phone = String(document.getElementById("cust-phone")?.value || "").replace(/\D/g, "");
+            const phone = String(document.getElementById("checkout-phone")?.value || "").replace(/\D/g, "");
             const canRedeem = phone.length === 10 && phone === coinIdentityPhone && minCoinsBalance > 0;
             if (headerCoins) headerCoins.textContent = `${formatMinCoins(minCoinsBalance)} MinCoins`;
             if (headerValue) headerValue.textContent = `₹${equivalent}`;
@@ -6298,7 +6372,7 @@
                 return;
             }
 
-            const phone = (document.getElementById("cust-phone").value || "").trim();
+            const phone = (document.getElementById("checkout-phone").value || "").trim();
             if (!/^[6-9]\d{9}$/.test(phone)) {
                 if (status) status.textContent = "Coupon check ke liye pehle valid mobile number dalein.";
                 return;
@@ -6435,6 +6509,18 @@
             scheduleCouponRevalidation();
         }
 
+        function updateCheckoutButtonText() {
+            const btn = document.getElementById("place-order-btn");
+            if (!btn) return;
+            if (selectedPayMethod === "Cash on Delivery (COD)") {
+                btn.textContent = "Place Order (COD) →";
+            } else if (["PhonePe", "Paytm", "UPI (GPay/QR)"].includes(selectedPayMethod)) {
+                btn.textContent = "Pay via PhonePe / UPI →";
+            } else {
+                btn.textContent = "Pay & Place Order →";
+            }
+        }
+
         function selectPayMethod(btn) {
             document.querySelectorAll("#pay-methods-wrap .pay-opt").forEach(b => b.classList.remove("active"));
             btn.classList.add("active");
@@ -6541,17 +6627,17 @@
                 return;
             }
 
-            const name = document.getElementById("cust-name").value.trim();
-            const phone = document.getElementById("cust-phone").value.trim();
+            const name = document.getElementById("checkout-name").value.trim();
+            const phone = document.getElementById("checkout-phone").value.trim();
             const address = document.getElementById("cust-address").value.trim();
             if (!name) {
                 showToast("Please enter your name");
-                document.getElementById("cust-name").focus();
+                document.getElementById("checkout-name").focus();
                 return;
             }
             if (!/^[6-9][0-9]{9}$/.test(phone)) {
                 showToast("Please enter a valid 10-digit Indian mobile number");
-                document.getElementById("cust-phone").focus();
+                document.getElementById("checkout-phone").focus();
                 return;
             }
             if (!address) {
@@ -6927,8 +7013,12 @@
             const available = productIsAvailable(p);
             const addButton = document.getElementById("qv-add-btn");
             const buyButton = document.getElementById("qv-buy-btn");
+            const stockWarning = document.getElementById("qv-stock-warning");
             addButton.disabled = !available;
             buyButton.disabled = !available;
+            if (stockWarning) {
+                stockWarning.style.display = available ? "none" : "block";
+            }
             addButton.onclick = () => { addToCart(p.id); closeQuickView(); };
             buyButton.onclick = () => {
                 closeQuickView(true);
@@ -6981,8 +7071,8 @@
             updateProductsHeading();
             const cartTitle = document.getElementById("cart-title");
             const subtotalLabel = document.getElementById("subtotal-label");
-            const custName = document.getElementById("cust-name");
-            const custPhone = document.getElementById("cust-phone");
+            const custName = document.getElementById("checkout-name");
+            const custPhone = document.getElementById("checkout-phone");
             const custAddress = document.getElementById("cust-address");
             const placeOrderBtn = document.getElementById("place-order-btn");
             const langSectionLabel = document.getElementById("lang-section-label");
@@ -6995,6 +7085,7 @@
             if (custPhone) custPhone.placeholder = t.phonePlaceholder;
             if (custAddress) custAddress.placeholder = t.addressPlaceholder;
             if (placeOrderBtn) placeOrderBtn.textContent = t.placeOrderBtn;
+            updateCheckoutButtonText();
             if (langSectionLabel) langSectionLabel.textContent = t.langLabel;
             if (replaySplashBtn) replaySplashBtn.textContent = t.replayBtn;
             if (footerText) footerText.textContent = t.footer;
@@ -7399,7 +7490,7 @@
         try {
             const savedPhone = localStorage.getItem("mp_phone");
             if (savedPhone) {
-                const phoneInput = document.getElementById("cust-phone");
+                const phoneInput = document.getElementById("checkout-phone");
                 if (phoneInput) phoneInput.value = savedPhone;
                 fetchCoinWallet(savedPhone, false);
             }

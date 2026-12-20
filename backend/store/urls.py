@@ -6,6 +6,7 @@ urlpatterns =  [
     path('coupons/validate/', views.validate_coupon, name='validate_coupon'),
     path('orders/create/', views.create_order, name='create_order'),
     path('orders/place/', views.place_order, name='place_order_alias'),
+    path("orders/live/", views.get_live_orders, name="get_live_orders"),
     path('orders/<str:order_id>/', views.get_order_status, name='get_order_status'),
     path('orders/submit-upi-utr/', views.submit_upi_utr, name='submit_upi_utr'),
     path('payment/upi-submit/', views.submit_upi_utr, name='submit_upi_utr'),   

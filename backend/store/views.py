@@ -2250,6 +2250,28 @@ def customer_my_orders(request):
 
 @api_view(["GET"])
 @customer_required
+def get_live_orders(request):
+    phone = request.GET.get("phone", "").strip()
+    if not re.fullmatch(r"[6-9]\d{9}", phone):
+        return Response({
+            "success": False,
+            "message": "Valid 10-digit mobile number required.",
+        }, status=400)
+    if phone != request.customer_phone:
+        return Response({
+            "success": False,
+            "message": "Logged-in mobile number does not match.",
+        }, status=403)
+    if not mongo_connected:
+        return Response({
+            "success": False,
+            "message": "Orders service is temporarily unavailable.",
+        }, status=503)
+    return _customer_orders_response(request.customer_phone)
+
+
+@api_view(["GET"])
+@customer_required
 def get_my_orders(request):
     if not mongo_connected:
         return Response({

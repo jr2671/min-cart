@@ -1411,6 +1411,34 @@ class CustomerAuthApiTests(TestCase):
         self.assertEqual(other_phone_response.json()['orders'], [])
 
     @patch('store.views.mongo_connected', True)
+    @patch('store.views.orders_collection.find')
+    def test_live_orders_uses_logged_in_phone(self, find_orders):
+        from store.views import customer_signer
+        phone = '9876543210'
+        token = customer_signer.sign(json.dumps({'role': 'customer', 'phone': phone}))
+        find_orders.return_value = [{
+            '_id': 'database-id',
+            'order_id': 'ORDER-LIVE',
+            'customer_phone': phone,
+            'order_status': 'Confirmed',
+        }]
+
+        mismatch = self.client.get(
+            reverse('get_live_orders'),
+            {'phone': '9123456789'},
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(mismatch.status_code, 403)
+
+        response = self.client.get(
+            reverse('get_live_orders'),
+            {'phone': phone},
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['orders'][0]['order_id'], 'ORDER-LIVE')
+
+    @patch('store.views.mongo_connected', True)
     @patch('store.views.otp_collection')
     @patch('store.views.OTPRateThrottle.allow_request', return_value=True)
     def test_customer_otp_verification_returns_signed_customer_token(self, _allow_request, otp_collection):
