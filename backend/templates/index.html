@@ -51,7 +51,7 @@
             --mp-bg: #ffffff;
             --mp-text: #1b2430;
         }
-        @media (max-width: 768px) {
+        @media (max-width: 600px) {
             .popular-products-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
                 gap: 10px !important;
@@ -2359,9 +2359,19 @@
 
         .popular-products-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 16px;
             padding: 10px;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        #productsGrid {
+            grid-column: 1 / -1;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
         }
 
         .product-card {
@@ -2379,6 +2389,16 @@
             margin: 0;
             box-sizing: border-box;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .popular-products-grid .product-card img {
+            width: 100%;
+            height: auto;
+            object-fit: cover;
+        }
+
+        .popular-products-grid .product-thumb img {
+            height: 100%;
         }
 
         .product-card:hover {
@@ -3344,12 +3364,6 @@
                 white-space: nowrap;
             }
         }
-        @media (min-width: 768px) {
-            .popular-products-grid {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                gap: 16px;
-            }
-        }
         @media (max-width: 390px) {
             .mc-new-deals-grid { gap: 8px; }
             .mc-new-deal-card { padding: 12px; }
@@ -3689,7 +3703,7 @@
                 </select>
             </div>
         </div>
-        <div id="productsGrid" class="products-grid">
+        <div id="productsGrid">
             <div id="product-grid" class="popular-products-grid"></div>
         </div>
 

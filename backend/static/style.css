@@ -582,14 +582,6 @@ body {
     transition: transform 0.2s;
 }
 
-.products-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    width: 100%;
-    padding: 12px;
-}
-
 .product-card:hover {
     transform: translateY(-4px);
 }
@@ -713,19 +705,12 @@ html, body {
   }
 
   /* Product Cards ko 2-Column Mobile Grid banayein */
-  .products-grid,
   .product-list,
   #productsContainer {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px !important;
     width: 100% !important;
-  }
-
-  .products-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-    padding: 10px !important;
   }
 
   .product-card {
