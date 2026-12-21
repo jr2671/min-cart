@@ -29,17 +29,91 @@
 
         .oos-badge {
             position: absolute;
-            bottom: 8px;
+            top: 50%;
             left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.78);
+            transform: translate(-50%, -50%);
+            background: rgba(17, 24, 39, 0.9);
             color: #fff;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 700;
-            padding: 3px 8px;
-            border-radius: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
             white-space: nowrap;
             z-index: 3;
+        }
+
+        .search-results-section {
+            padding: 12px 14px;
+            margin-top: 8px;
+        }
+        .search-results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .clear-search-btn {
+            background: #f3f4f6;
+            border: none;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .product-img-wrap {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+        .fav-heart-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 4;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: #9ca3af;
+            cursor: pointer;
+        }
+        .fav-heart-btn.active {
+            color: #e11d48;
+        }
+        .product-card.is-unavailable .product-img-wrap img,
+        .mc-new-product-card.is-unavailable .mc-new-product-thumb {
+            opacity: 0.45;
+            filter: grayscale(65%);
+        }
+        .unavailable-btn {
+            width: 100%;
+            padding: 10px 8px;
+            border: none;
+            border-radius: 10px;
+            background: #e5e7eb;
+            color: #6b7280;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: not-allowed;
+        }
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 12px;
+        }
+        .no-results-msg {
+            grid-column: 1 / -1;
+            padding: 24px 12px;
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
         }
 
         :root {
@@ -3542,7 +3616,7 @@
             <div class="search-panel-row">
                 <div class="search-input-shell">
                     <span class="search-icon-left">🔍</span>
-                    <input type="text" id="search-input" oninput="filterProducts()" placeholder="Search Grocery, Stationery, Snacks... / खोजें...">
+                    <input type="text" id="search-input" oninput="handleTopSearch(this.value)" placeholder="Search Grocery, Stationery, Snacks... / खोजें...">
                     <button type="button" id="search-clear-btn" class="search-clear-btn" style="right:38px;" onclick="clearSearch()" aria-label="Clear search">✕</button>
                     <button type="button" class="search-mic-btn" onclick="startSearchVoice()" title="Voice Search">🎙️</button>
                 </div>
@@ -3551,6 +3625,14 @@
                 </button>
             </div>
         </div>
+
+        <section id="searchResultsSection" class="search-results-section" style="display:none;">
+            <div class="search-results-header">
+                <h3 id="searchResultsTitle">Search Results</h3>
+                <button type="button" id="clearSearchBtn" class="clear-search-btn" onclick="clearSearch()">Clear</button>
+            </div>
+            <div id="searchResultsGrid" class="products-grid"></div>
+        </section>
 
         <!-- Visible Compact Categories Strip Above Sort: Featured -->
         <div class="quick-cat-strip" id="home-quick-cats" aria-label="Categories">
@@ -4234,8 +4316,17 @@
             return product?.delivery_time === "10 min" ? "10 min" : "30 min";
         }
 
+        function isProductAvailable(product) {
+            if (!product) return false;
+            if (product.inStock === false || product.in_stock === false || product.available === false) {
+                return false;
+            }
+            if (typeof product.stock === "number" && product.stock <= 0) return false;
+            return true;
+        }
+
         function productIsAvailable(product) {
-            return Boolean(product && product.in_stock === true && Number(product.stock) > 0);
+            return isProductAvailable(product);
         }
 
         function getRatingData(productId) {
@@ -4303,7 +4394,7 @@
         function productCartAction(product) {
             const quantity = Number(cart[product.id] || 0);
             if (!productIsAvailable(product)) {
-                return `<button type="button" class="btn-unavailable" disabled>Unavailable / स्टॉक में नहीं</button>`;
+                return `<button type="button" class="unavailable-btn" disabled>Unavailable / स्टॉक में नहीं</button>`;
             }
             if (quantity > 0) {
                 return `<div class="qty-pill">
@@ -4313,6 +4404,46 @@
                 </div>`;
             }
             return `<button type="button" class="add-btn" onclick="addToCart(${product.id})">${escapeHTML(i18n[currentLang].addBtn)}</button>`;
+        }
+
+        function renderUnifiedProductCard(product) {
+            const available = productIsAvailable(product);
+            const productId = String(product.id);
+            const isFavorite = favorites.has(Number(productId)) || favorites.has(productId);
+            const imageSource = product.img || product.image || "/static/images/min-cart-logo.svg";
+            const name = product.name || "Product";
+            const hindiName = product.hi || product.nameHi || "";
+            const unit = product.unit || "1 pack";
+            const category = product.category || "Other";
+
+            return `
+                <div class="product-card${available ? "" : " is-unavailable"}" data-category="${escapeHTML(category)}" data-product-id="${escapeHTML(productId)}">
+                    <div class="product-thumb product-img-wrap">
+                        <img src="${escapeHTML(imageSource)}" alt="${escapeHTML(name)}" loading="lazy" style="cursor:pointer;" onclick="openQuickView(${Number(productId)})">
+                        <span class="product-eta">⚡ ${escapeHTML(getDeliveryTime(product))}</span>
+                        <button type="button" class="fav-heart-btn${isFavorite ? " active" : ""}" data-favorite-id="${escapeHTML(productId)}" onclick="toggleProductFavorite('${escapeHTML(productId)}', event)" aria-label="${isFavorite ? "Remove from favorites" : "Add to favorites"}">${isFavorite ? "♥️" : "♡"}</button>
+                        ${product.mrp > product.price ? `<span class="product-discount-badge">${escapeHTML(Math.round((1 - product.price / product.mrp) * 100))}% OFF</span>` : ""}
+                        <span class="product-cat-tag">${escapeHTML(category)}</span>
+                        ${available ? "" : `<span class="oos-badge">Out of Stock</span>`}
+                    </div>
+                    ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(name)}</div>` : ""}
+                    ${currentLang !== "en" && hindiName ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(hindiName)}</div>` : ""}
+                    <div class="product-unit">${escapeHTML(unit)} • <span class="product-rating">★ ${escapeHTML(product.rating || 0)}</span></div>
+                    ${renderRatingWidget(product.id)}
+                    <div class="product-footer">
+                        <div class="price-wrap">
+                            <span class="price-now">₹${escapeHTML(product.price)}</span>
+                            ${product.mrp > product.price ? `<span class="price-mrp">₹${escapeHTML(product.mrp)}</span>` : ""}
+                        </div>
+                        ${available ? `
+                            <div class="card-actions-group">
+                                ${productCartAction(product)}
+                                <button type="button" class="buy-now-btn" onclick="buyNow(${Number(productId)})">${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
+                            </div>
+                        ` : productCartAction(product)}
+                    </div>
+                </div>
+            `;
         }
 
         function persistCart() {
@@ -4467,7 +4598,8 @@
 
         try {
             const savedFavs = JSON.parse(localStorage.getItem("mp_favs") || "[]");
-            savedFavs.forEach(id => favorites.add(id));
+            const sharedFavs = JSON.parse(localStorage.getItem("favorites") || "[]");
+            [...savedFavs, ...sharedFavs].forEach(id => favorites.add(Number(id)));
         } catch (e) {}
 
         let currentPage = "home";
@@ -4516,40 +4648,7 @@
                 catPageFilter === "All" ||
                 normalizeCategoryName(p.category, p.name) === selectedCategory
             );
-            grid.innerHTML = list.map(p => {
-                const actionHtml = productCartAction(p);
-                const available = productIsAvailable(p);
-                return `
-                    <div class="product-card${available ? "" : " out-of-stock"}">
-                        <div>
-                            <div class="product-thumb">
-                                <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy" style="cursor:pointer;" onclick="openQuickView(${p.id})">
-                                <span class="product-eta">⚡ ${escapeHTML(getDeliveryTime(p))}</span>
-                                <button type="button" class="fav-btn" onclick="toggleFavorite(${p.id}, event)" aria-label="Favorite">${favorites.has(p.id) ? "❤️" : "🤍"}</button>
-                                ${p.mrp > p.price ? `<span class="product-discount-badge">${escapeHTML(Math.round((1 - p.price / p.mrp) * 100))}% OFF</span>` : ""}
-                                <span class="product-cat-tag">${escapeHTML(p.category)}</span>
-                                ${available ? "" : `<span class="oos-badge">Out of Stock</span>`}
-                            </div>
-                            ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
-                            ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
-                            <div class="product-unit">${escapeHTML(p.unit)} • <span class="product-rating">★ ${escapeHTML(p.rating)}</span></div>
-                            ${renderRatingWidget(p.id)}
-                        </div>
-                        <div class="product-footer">
-                            <div class="price-wrap">
-                                <span class="price-now">₹${escapeHTML(p.price)}</span>
-                                ${p.mrp > p.price ? `<span class="price-mrp">₹${escapeHTML(p.mrp)}</span>` : ""}
-                            </div>
-                            ${available ? `
-                                <div class="card-actions-group">
-                                    ${actionHtml}
-                                    <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})">${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
-                                </div>
-                            ` : actionHtml}
-                        </div>
-                    </div>
-                `;
-            }).join("");
+            grid.innerHTML = list.map(renderUnifiedProductCard).join("");
         }
 
         function startSearchVoice() {
@@ -4566,7 +4665,7 @@
                 const inp = document.getElementById("search-input");
                 if (inp && spoken) {
                     inp.value = spoken;
-                    filterProducts();
+                    handleTopSearch(spoken);
                 }
             };
             rec.onerror = () => showToast("Mic permission allow karein aur dobara bolein");
@@ -4673,40 +4772,7 @@
                 grid10.innerHTML = `<div class="empty-state">No 10-Min products matched "${escapeHTML(term)}".</div>`;
                 return;
             }
-            grid10.innerHTML = fastItems.map(p => {
-                const actionHtml = productCartAction(p);
-                const available = productIsAvailable(p);
-                return `
-                    <div class="product-card${available ? "" : " out-of-stock"}" style="border-color:#fde68a;">
-                        <div>
-                            <div class="product-thumb">
-                                <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy" style="cursor:pointer;" onclick="openQuickView(${p.id})">
-                                <span class="product-eta" style="background:linear-gradient(135deg,#facc15,#f97316 55%,#dc2626); color:#fff; border-color:#f97316; box-shadow:0 4px 12px rgba(220,38,38,.38); animation:fastBadgePulse 1.05s ease-out infinite;">🔥 ${escapeHTML(getDeliveryTime(p))}</span>
-                                <button type="button" class="fav-btn" onclick="toggleFavorite(${p.id}, event)" aria-label="Favorite">${favorites.has(p.id) ? "❤️" : "🤍"}</button>
-                                ${p.mrp > p.price ? `<span class="product-discount-badge">${escapeHTML(Math.round((1 - p.price / p.mrp) * 100))}% OFF</span>` : ""}
-                                <span class="product-cat-tag">${escapeHTML(p.category)}</span>
-                                ${available ? "" : `<span class="oos-badge">Out of Stock</span>`}
-                            </div>
-                            ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
-                            ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
-                            <div class="product-unit">${escapeHTML(p.unit)} • <span class="product-rating">★ ${escapeHTML(p.rating)}</span></div>
-                            ${renderRatingWidget(p.id)}
-                        </div>
-                        <div class="product-footer">
-                            <div class="price-wrap">
-                                <span class="price-now">₹${escapeHTML(p.price)}</span>
-                                ${p.mrp > p.price ? `<span class="price-mrp">₹${escapeHTML(p.mrp)}</span>` : ""}
-                            </div>
-                            ${available ? `
-                                <div class="card-actions-group">
-                                    ${actionHtml}
-                                    <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})">${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
-                                </div>
-                            ` : actionHtml}
-                        </div>
-                    </div>
-                `;
-            }).join("");
+            grid10.innerHTML = fastItems.map(renderUnifiedProductCard).join("");
         }
 
         function toggleFavoritesModal() {
@@ -4763,21 +4829,35 @@
             if (sec && !showingFavs) sec.scrollIntoView({ behavior: "smooth", block: "start" });
         }
 
-        function toggleFavorite(id, ev) {
+        function toggleProductFavorite(id, ev) {
             if (ev) ev.stopPropagation();
-            if (favorites.has(id)) {
-                favorites.delete(id);
+            const numericId = Number(id);
+            const idStr = String(id);
+            if (favorites.has(numericId)) {
+                favorites.delete(numericId);
                 showToast("Removed from favorites");
             } else {
-                favorites.add(id);
+                favorites.add(numericId);
                 showToast("Saved to ❤️ favorites");
             }
-            try { localStorage.setItem("mp_favs", JSON.stringify([...favorites])); } catch (e) {}
-            if (ev?.currentTarget) {
-                ev.currentTarget.textContent = favorites.has(id) ? "❤️" : "🤍";
-                ev.currentTarget.setAttribute("aria-label", favorites.has(id) ? "Remove from favorites" : "Add to favorites");
+            const isFavorite = favorites.has(numericId);
+            try {
+                localStorage.setItem("mp_favs", JSON.stringify([...favorites]));
+                localStorage.setItem("favorites", JSON.stringify([...favorites].map(String)));
+            } catch (error) {
+                console.warn("Could not save favorites", error);
             }
+            document.querySelectorAll(`[data-favorite-id="${idStr}"]`).forEach(button => {
+                button.classList.toggle("active", isFavorite);
+                button.textContent = isFavorite ? "♥️" : "♡";
+                button.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites");
+            });
             renderProducts();
+            renderMcNewHome();
+        }
+
+        function toggleFavorite(id, ev) {
+            toggleProductFavorite(id, ev);
         }
 
         function showToast(msg) {
@@ -4840,8 +4920,20 @@
                 const actions = card.querySelector(".mc-new-product-actions");
                 if (!product || !actions) return;
 
+                if (!productIsAvailable(product)) {
+                    actions.replaceChildren();
+                    const unavailableButton = document.createElement("button");
+                    unavailableButton.type = "button";
+                    unavailableButton.className = "unavailable-btn";
+                    unavailableButton.disabled = true;
+                    unavailableButton.textContent = "Unavailable / Stock mein nahi";
+                    actions.append(unavailableButton);
+                    card.classList.add("is-unavailable");
+                    return;
+                }
+
                 const buyButton = actions.querySelector(".mc-new-buy-btn");
-                if (buyButton) buyButton.disabled = !productIsAvailable(product);
+                if (buyButton) buyButton.disabled = false;
                 actions.querySelector(".mc-new-cart-stepper")?.remove();
                 actions.querySelector(".mc-new-add-btn")?.remove();
 
@@ -4890,41 +4982,7 @@
                 return;
             }
 
-            grid.innerHTML = filtered.map(p => {
-                const actionHtml = productCartAction(p);
-                const available = productIsAvailable(p);
-
-                return `
-                    <div class="product-card${available ? "" : " out-of-stock"}" data-category="${escapeHTML(p.category)}">
-                        <div>
-                            <div class="product-thumb">
-                                <img src="${escapeHTML(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy" style="cursor:pointer;" onclick="openQuickView(${p.id})">
-                                <span class="product-eta">⚡ ${escapeHTML(getDeliveryTime(p))}</span>
-                                <button type="button" class="fav-btn" onclick="toggleFavorite(${p.id}, event)" aria-label="Favorite">${favorites.has(p.id) ? "❤️" : "🤍"}</button>
-                                ${p.mrp > p.price ? `<span class="product-discount-badge">${escapeHTML(Math.round((1 - p.price / p.mrp) * 100))}% OFF</span>` : ""}
-                                <span class="product-cat-tag">${escapeHTML(p.category)}</span>
-                                ${available ? "" : `<span class="oos-badge">Out of Stock</span>`}
-                            </div>
-                            ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
-                            ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
-                            <div class="product-unit">${escapeHTML(p.unit)} • <span class="product-rating">★ ${escapeHTML(p.rating)}</span></div>
-                            ${renderRatingWidget(p.id)}
-                        </div>
-                        <div class="product-footer">
-                            <div class="price-wrap">
-                                <span class="price-now">₹${escapeHTML(p.price)}</span>
-                                ${p.mrp > p.price ? `<span class="price-mrp">₹${escapeHTML(p.mrp)}</span>` : ""}
-                            </div>
-                            ${available ? `
-                                <div class="card-actions-group">
-                                    ${actionHtml}
-                                    <button type="button" class="buy-now-btn" onclick="buyNow(${p.id})">${escapeHTML(i18n[currentLang].buyNowBtn)}</button>
-                                </div>
-                            ` : actionHtml}
-                        </div>
-                    </div>
-                `;
-            }).join("");
+            grid.innerHTML = filtered.map(renderUnifiedProductCard).join("");
         }
 
         const mcNewCategoryNames = [
@@ -5017,6 +5075,9 @@
             card.setAttribute("role", "group");
             card.tabIndex = 0;
 
+            const imageWrap = document.createElement("div");
+            imageWrap.className = "product-img-wrap";
+
             const image = document.createElement("img");
             image.className = "mc-new-product-thumb";
             image.src = getMcSafeImageSource(product.img);
@@ -5030,13 +5091,20 @@
 
             const favoriteButton = document.createElement("button");
             favoriteButton.type = "button";
-            favoriteButton.className = "fav-btn";
-            favoriteButton.textContent = favorites.has(product.id) ? "❤️" : "🤍";
+            favoriteButton.className = "fav-heart-btn";
+            favoriteButton.dataset.favoriteId = String(product.id);
+            favoriteButton.textContent = favorites.has(product.id) ? "♥️" : "♡";
+            favoriteButton.classList.toggle("active", favorites.has(product.id));
             favoriteButton.setAttribute("aria-label", favorites.has(product.id) ? "Remove from favorites" : "Add to favorites");
             favoriteButton.addEventListener("click", event => {
                 event.stopPropagation();
-                toggleFavorite(product.id, event);
+                toggleProductFavorite(product.id, event);
             });
+
+            const unavailableBadge = document.createElement("span");
+            unavailableBadge.className = "oos-badge";
+            unavailableBadge.textContent = "Out of Stock";
+            imageWrap.append(image, favoriteButton);
 
             const name = document.createElement("span");
             name.className = "mc-new-product-name";
@@ -5057,7 +5125,7 @@
             const actions = document.createElement("div");
             actions.className = "mc-new-product-actions";
             const available = productIsAvailable(product);
-            card.classList.toggle("out-of-stock", !available);
+            card.classList.toggle("is-unavailable", !available);
             if (available) {
                 const addButton = document.createElement("button");
                 addButton.type = "button";
@@ -5080,11 +5148,16 @@
                 });
                 actions.append(addButton, buyButton);
             } else {
-                actions.className = "mc-new-out-of-stock";
-                actions.textContent = "Out of Stock";
+                const unavailableButton = document.createElement("button");
+                unavailableButton.type = "button";
+                unavailableButton.className = "unavailable-btn";
+                unavailableButton.disabled = true;
+                unavailableButton.textContent = "Unavailable / Stock mein nahi";
+                actions.append(unavailableButton);
+                imageWrap.append(unavailableBadge);
             }
 
-            card.append(image, favoriteButton, name, meta, rating, actions);
+            card.append(imageWrap, name, meta, rating, actions);
             card.addEventListener("keydown", event => {
                 if (
                     event.target === card &&
@@ -5237,17 +5310,57 @@
         }
 
         /* 3. Search & Category Filter Functions */
+        function handleTopSearch(rawQuery) {
+            const query = String(rawQuery || "").trim().toLowerCase();
+            const searchSection = document.getElementById("searchResultsSection");
+            const searchGrid = document.getElementById("searchResultsGrid");
+            const searchTitle = document.getElementById("searchResultsTitle");
+            const clearButton = document.getElementById("search-clear-btn");
+            const homepageSections = document.querySelectorAll(
+                ".banner, .quick-cat-strip, .blinkit-bento-wrapper, #mc-new-home-wrapper, " +
+                "#products-section, #productsGrid, .trust-strip"
+            );
+
+            if (clearButton) clearButton.style.display = query ? "block" : "none";
+            if (!query) {
+                if (searchSection) searchSection.style.display = "none";
+                homepageSections.forEach(section => {
+                    section.style.display = "";
+                });
+                renderProducts();
+                return;
+            }
+
+            const matches = products.filter(product => {
+                const name = String(product.name || "").toLowerCase();
+                const hindiName = String(product.hi || product.nameHi || "").toLowerCase();
+                const category = String(product.category || "").toLowerCase();
+                return name.includes(query) || hindiName.includes(query) || category.includes(query);
+            });
+
+            homepageSections.forEach(section => {
+                section.style.display = "none";
+            });
+            if (searchSection) searchSection.style.display = "block";
+            if (searchTitle) searchTitle.textContent = `Search Results (${matches.length})`;
+            if (!searchGrid) return;
+            if (!matches.length) {
+                searchGrid.innerHTML = `<p class="no-results-msg">"${escapeHTML(rawQuery)}" ke liye koi product nahi mila.</p>`;
+                return;
+            }
+            searchGrid.innerHTML = matches.map(renderUnifiedProductCard).join("");
+        }
+
         function filterProducts() {
             const val = (document.getElementById("search-input") || {}).value || "";
-            const clr = document.getElementById("search-clear-btn");
-            if (clr) clr.style.display = val.trim() ? "block" : "none";
-            renderProducts();
+            handleTopSearch(val);
         }
 
         function clearSearch() {
             const inp = document.getElementById("search-input");
             if (inp) inp.value = "";
-            filterProducts();
+            handleTopSearch("");
+            if (inp) inp.focus();
         }
 
         function fillPresetAddress(addr) {
