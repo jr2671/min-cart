@@ -1,4 +1,4 @@
-const API_BASE_URL =  "https://25zlwzbf-8000.inc1.devtunnels.ms/";
+const API_BASE_URL = "";
 let orderPollingInterval = null;
 let ordersFetchPending = false;
 let pendingVerifyPhone = "";

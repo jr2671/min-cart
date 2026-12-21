@@ -1250,17 +1250,23 @@
         }
         .ai-chat-input-row {
             display: flex;
+            align-items: center;
             gap: 6px;
             padding: 10px;
             background: #fff;
             border-top: 1px solid #e2e8f0;
+            width: 100%;
+            box-sizing: border-box;
         }
         .ai-chat-input-row input {
             flex: 1;
+            min-width: 0;
             padding: 8px 10px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             font-size: 12.5px;
+            height: 40px;
+            box-sizing: border-box;
         }
         .ai-chat-input-row button {
             background: linear-gradient(135deg, #facc15, #f97316 55%, #dc2626);
@@ -1271,6 +1277,8 @@
             font-weight: 800;
             font-size: 12.5px;
             cursor: pointer;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
         .ai-chat-input-row button:disabled,
         .ai-chat-input-row input:disabled {
@@ -1289,6 +1297,34 @@
             color: #1e293b !important;
             border: 1px solid #cbd5e1 !important;
             padding: 8px 10px !important;
+        }
+        .rating-widget {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 5px;
+            font-size: 11px;
+            color: #64748b;
+        }
+        .rating-widget .rating-stars {
+            display: inline-flex;
+            gap: 1px;
+        }
+        .rating-widget .rating-star {
+            border: none;
+            background: transparent;
+            color: #f59e0b;
+            padding: 0;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .rating-widget .rating-star:hover,
+        .rating-widget .rating-star:focus-visible {
+            transform: scale(1.18);
+        }
+        .mc-new-product-card {
+            position: relative;
         }
         .ai-mini-card {
             display: flex;
@@ -1821,19 +1857,18 @@
         .coin-wallet-btn {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            padding: 8px 11px;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
             border: 1.5px solid #f5b82e;
-            border-radius: 999px;
+            border-radius: 50%;
             background: linear-gradient(135deg, #fff7cc, #fff);
             color: #7c4a03;
-            font-size: 12.5px;
+            font-size: 20px;
             font-weight: 900;
             cursor: pointer;
             white-space: nowrap;
-        }
-        .coin-wallet-btn span:last-child {
-            color: #0c831f;
         }
         .settings-btn {
             background: #f1f5f9;
@@ -3223,6 +3258,10 @@
             font-size: 11px;
             font-weight: 800;
         }
+        .mc-new-product-card.out-of-stock .mc-new-product-thumb {
+            opacity: 0.55;
+            filter: grayscale(70%);
+        }
         .mc-new-product-price {
             color: #0c831f;
             font-size: 13px;
@@ -3475,9 +3514,8 @@
         </a>
 
         <div class="header-actions" style="justify-self:end;">
-            <button type="button" class="coin-wallet-btn" onclick="openMincartAccount()">
-                🪙 <span id="header-mincoins">0 MinCoins</span>
-                <span id="header-mincoins-value">₹0</span>
+            <button type="button" id="coinBtn" class="coin-wallet-btn" onclick="openMincartAccount()" title="MinCoins Wallet" aria-label="MinCoins Wallet">
+                <span aria-hidden="true">🪙</span>
             </button>
         </div>
     </header>
@@ -3496,7 +3534,7 @@
                     <span id="banner-title">⚡ Daily Essentials Delivered in <span class="banner-highlight">30</span> &amp; <span class="banner-highlight">10</span> Minutes!</span>
                 </div>
             </div>
-            <button type="button" class="spin-launch-btn" style="margin-top:0; padding:4px 10px; font-size:11px;" onclick="toggleSpinModal()">🎮 Fun Zone</button>
+            <button type="button" class="spin-launch-btn" style="margin-top:0; padding:4px 10px; font-size:11px;" onclick="toggleSpinModal()">🎮 <span data-i18n="fun_zone">Fun Zone</span></button>
         </div>
 
         <!-- Search Panel Below Hero Banner (with Mic & Scan) -->
@@ -3504,7 +3542,7 @@
             <div class="search-panel-row">
                 <div class="search-input-shell">
                     <span class="search-icon-left">🔍</span>
-                    <input type="text" id="search-input" onkeyup="filterProducts()" placeholder="Search Grocery, Stationery, Snacks... / खोजें...">
+                    <input type="text" id="search-input" oninput="filterProducts()" placeholder="Search Grocery, Stationery, Snacks... / खोजें...">
                     <button type="button" id="search-clear-btn" class="search-clear-btn" style="right:38px;" onclick="clearSearch()" aria-label="Clear search">✕</button>
                     <button type="button" class="search-mic-btn" onclick="startSearchVoice()" title="Voice Search">🎙️</button>
                 </div>
@@ -3975,7 +4013,7 @@
             <button type="button" class="ai-chip" data-query-en="Suggest a snack combo" data-query-hi="एक स्नैक्स कॉम्बो सुझाओ" onclick="askAI(this.dataset.aiQuery)">🍔 Snacks</button>
         </div>
         <div class="ai-disclaimer" id="ai-disclaimer">Messages and product/cart context go to Min-cart AI. Do not share personal or payment details.</div>
-        <form class="ai-chat-input-row" id="ai-chat-form" onsubmit="handleAIInput(event)">
+        <form class="ai-chat-input-row ai-chat-footer" id="ai-chat-form" onsubmit="handleAIInput(event)">
             {% csrf_token %}
             <button type="button" class="ai-mic-btn" onclick="startAIVoice()" title="Voice search">🎙️</button>
             <input type="text" id="ai-input" maxlength="1500" placeholder="Ask product, budget, cart...">
@@ -4082,19 +4120,19 @@
         <nav class="bottom-nav-bar" aria-label="Main Navigation">
             <button type="button" class="bnav-btn active" id="bnav-home-btn" onclick="showPage('home')">
                 <span class="bnav-icon">🏠</span>
-                <span>Home</span>
+                <span data-i18n="nav_home">Home</span>
             </button>
             <button type="button" class="bnav-btn" onclick="openMyOrdersModal()">
                 <span class="bnav-icon">📦</span>
-                <span>Orders</span>
+                <span data-i18n="nav_orders">Orders</span>
             </button>
             <button type="button" class="bnav-btn" onclick="toggleFavoritesModal()">
                 <span class="bnav-icon">❤️</span>
-                <span>Favorites</span>
+                <span data-i18n="nav_favorites">Favorites</span>
             </button>
             <button type="button" class="bnav-btn" id="top-10min-pill" onclick="toggleExpress10Page()">
                 <span class="bnav-icon"><span class="top-10min-badge">10</span></span>
-                <span>Minutes</span>
+                <span data-i18n="nav_minutes">Minutes</span>
             </button>
             <button type="button" class="bnav-btn cart-btn-nav" onclick="toggleCart()">
                 <span class="bnav-icon">🛒</span>
@@ -4102,7 +4140,7 @@
             </button>
             <button type="button" class="bnav-btn" id="bnav-account-btn" onclick="openMincartAccount()" aria-label="Min-Cart Account" title="Login or logout of your Min-Cart account">
                 <span class="bnav-icon">👤</span>
-                <span>Account</span>
+                <span data-i18n="nav_account">Account</span>
             </button>
         </nav>
         <button type="button" id="ai-help-fab" onclick="toggleAIChat()" title="Min-cart AI" aria-label="Min-cart AI">
@@ -4198,6 +4236,68 @@
 
         function productIsAvailable(product) {
             return Boolean(product && product.in_stock === true && Number(product.stock) > 0);
+        }
+
+        function getRatingData(productId) {
+            let allRatings = {};
+            try {
+                const savedRatings = JSON.parse(localStorage.getItem("ratings") || "{}");
+                allRatings = savedRatings && typeof savedRatings === "object" && !Array.isArray(savedRatings)
+                    ? savedRatings
+                    : {};
+            } catch (error) {
+                console.warn("Could not read saved ratings", error);
+            }
+            const values = Array.isArray(allRatings[String(productId)])
+                ? allRatings[String(productId)]
+                : [];
+            if (!values.length) return { avg: 0, count: 0 };
+            const validValues = values.map(Number).filter(value => value >= 1 && value <= 5);
+            if (!validValues.length) return { avg: 0, count: 0 };
+            const sum = validValues.reduce((total, value) => total + value, 0);
+            return {
+                avg: (sum / validValues.length).toFixed(1),
+                count: validValues.length
+            };
+        }
+
+        function submitRating(productId, stars) {
+            const value = Number(stars);
+            if (!Number.isInteger(value) || value < 1 || value > 5) return;
+            let allRatings = {};
+            try {
+                const savedRatings = JSON.parse(localStorage.getItem("ratings") || "{}");
+                allRatings = savedRatings && typeof savedRatings === "object" && !Array.isArray(savedRatings)
+                    ? savedRatings
+                    : {};
+            } catch (error) {
+                console.warn("Could not read saved ratings", error);
+            }
+            const key = String(productId);
+            allRatings[key] = Array.isArray(allRatings[key]) ? allRatings[key] : [];
+            allRatings[key].push(value);
+            localStorage.setItem("ratings", JSON.stringify(allRatings));
+            renderProducts();
+            renderMcNewHome();
+            const modal = document.getElementById("mc-new-cat-modal");
+            const title = document.getElementById("mc-new-modal-title");
+            if (modal && !modal.hidden && title) {
+                renderMcCategoryModal(title.textContent.trim());
+            }
+            showToast(currentLang === "hi" ? "रेटिंग सेव हो गई!" : "Rating saved!");
+        }
+
+        function renderRatingWidget(productId) {
+            const { avg, count } = getRatingData(productId);
+            const stars = [1, 2, 3, 4, 5].map(value => `
+                <button type="button" class="rating-star" onclick="submitRating(${Number(productId)}, ${value})" aria-label="${value} star rating">★</button>
+            `).join("");
+            return `
+                <div class="rating-widget" onclick="event.stopPropagation()">
+                    <span class="rating-stars">${stars}</span>
+                    <span>${count ? `${avg} (${count})` : (currentLang === "hi" ? "रेट करें" : "Rate")}</span>
+                </div>
+            `;
         }
 
         function productCartAction(product) {
@@ -4433,6 +4533,7 @@
                             ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
                             ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
                             <div class="product-unit">${escapeHTML(p.unit)} • <span class="product-rating">★ ${escapeHTML(p.rating)}</span></div>
+                            ${renderRatingWidget(p.id)}
                         </div>
                         <div class="product-footer">
                             <div class="price-wrap">
@@ -4468,6 +4569,7 @@
                     filterProducts();
                 }
             };
+            rec.onerror = () => showToast("Mic permission allow karein aur dobara bolein");
             rec.start();
         }
 
@@ -4588,6 +4690,7 @@
                             ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
                             ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
                             <div class="product-unit">${escapeHTML(p.unit)} • <span class="product-rating">★ ${escapeHTML(p.rating)}</span></div>
+                            ${renderRatingWidget(p.id)}
                         </div>
                         <div class="product-footer">
                             <div class="price-wrap">
@@ -4670,6 +4773,10 @@
                 showToast("Saved to ❤️ favorites");
             }
             try { localStorage.setItem("mp_favs", JSON.stringify([...favorites])); } catch (e) {}
+            if (ev?.currentTarget) {
+                ev.currentTarget.textContent = favorites.has(id) ? "❤️" : "🤍";
+                ev.currentTarget.setAttribute("aria-label", favorites.has(id) ? "Remove from favorites" : "Add to favorites");
+            }
             renderProducts();
         }
 
@@ -4765,7 +4872,7 @@
 
             const sortMode = (document.getElementById("sort-select") || {}).value || "default";
             let filtered = products.filter(p => {
-                const matchesCat = activeCategory === "All" ||
+                const matchesCat = Boolean(term) || activeCategory === "All" ||
                     (activeCategory === "Top Deals"
                         ? Number(p.mrp) > Number(p.price)
                         : p.category.toLowerCase() === activeCategory.toLowerCase());
@@ -4801,6 +4908,7 @@
                             ${currentLang !== "hi" ? `<div class="product-name">${escapeHTML(p.name)}</div>` : ""}
                             ${currentLang !== "en" ? `<div class="${currentLang === "hi" ? "product-name" : "product-hi"}">${escapeHTML(p.hi)}</div>` : ""}
                             <div class="product-unit">${escapeHTML(p.unit)} • <span class="product-rating">★ ${escapeHTML(p.rating)}</span></div>
+                            ${renderRatingWidget(p.id)}
                         </div>
                         <div class="product-footer">
                             <div class="price-wrap">
@@ -4920,6 +5028,16 @@
                 image.src = "/static/images/min-cart-logo.svg";
             }, { once: true });
 
+            const favoriteButton = document.createElement("button");
+            favoriteButton.type = "button";
+            favoriteButton.className = "fav-btn";
+            favoriteButton.textContent = favorites.has(product.id) ? "❤️" : "🤍";
+            favoriteButton.setAttribute("aria-label", favorites.has(product.id) ? "Remove from favorites" : "Add to favorites");
+            favoriteButton.addEventListener("click", event => {
+                event.stopPropagation();
+                toggleFavorite(product.id, event);
+            });
+
             const name = document.createElement("span");
             name.className = "mc-new-product-name";
             name.textContent = product.name;
@@ -4933,9 +5051,14 @@
             price.textContent = `₹${Number(product.price).toLocaleString("en-IN")}`;
             meta.append(unit, price);
 
+            const rating = document.createElement("div");
+            rating.innerHTML = renderRatingWidget(product.id);
+
             const actions = document.createElement("div");
             actions.className = "mc-new-product-actions";
-            if (product.in_stock !== false) {
+            const available = productIsAvailable(product);
+            card.classList.toggle("out-of-stock", !available);
+            if (available) {
                 const addButton = document.createElement("button");
                 addButton.type = "button";
                 addButton.className = "mc-new-add-btn";
@@ -4961,7 +5084,7 @@
                 actions.textContent = "Out of Stock";
             }
 
-            card.append(image, name, meta, actions);
+            card.append(image, favoriteButton, name, meta, rating, actions);
             card.addEventListener("keydown", event => {
                 if (
                     event.target === card &&
@@ -6843,7 +6966,9 @@
         /* 5. Settings & Language Switcher */
         let currentLang = "both";
         try {
-            const savedLang = localStorage.getItem("mincart_lang") || localStorage.getItem("mp_lang");
+            const savedLang = localStorage.getItem("lang") ||
+                localStorage.getItem("mincart_lang") ||
+                localStorage.getItem("mp_lang");
             if (savedLang && ["both", "en", "hi"].includes(savedLang)) {
                 currentLang = savedLang;
             }
@@ -6878,6 +7003,12 @@
                 footer: "© 2026 Min-cart • 10 - 30 mins Delivery (10 - 30 मिनट में डिलीवरी) • All rights reserved.",
                 addBtn: "+ ADD",
                 buyNowBtn: "Buy Now",
+                nav_home: "Home",
+                nav_orders: "Orders",
+                nav_favorites: "Favorites",
+                nav_minutes: "Minutes",
+                nav_account: "Account",
+                fun_zone: "Fun Zone",
                 eta: "⚡ 30 min / 30 मिनट"
             },
             en: {
@@ -6908,6 +7039,12 @@
                 footer: "© 2026 Min-cart • 10 - 30 mins Delivery • All rights reserved.",
                 addBtn: "+ ADD",
                 buyNowBtn: "Buy Now",
+                nav_home: "Home",
+                nav_orders: "Orders",
+                nav_favorites: "Favorites",
+                nav_minutes: "Minutes",
+                nav_account: "Account",
+                fun_zone: "Fun Zone",
                 eta: "⚡ 30 min"
             },
             hi: {
@@ -6938,6 +7075,12 @@
                 footer: "© 2026 Min-cart • 30 मिनट में तेज़ डिलीवरी • सर्वाधिकार सुरक्षित।",
                 addBtn: "+ जोड़ें",
                 buyNowBtn: "अभी खरीदें",
+                nav_home: "होम",
+                nav_orders: "ऑर्डर",
+                nav_favorites: "पसंदीदा",
+                nav_minutes: "मिनट",
+                nav_account: "अकाउंट",
+                fun_zone: "फ़न जोन",
                 eta: "⚡ 30 मिनट"
             }
         };
@@ -6957,6 +7100,7 @@
         function setLanguage(lang) {
             currentLang = lang;
             try {
+                localStorage.setItem("lang", lang);
                 localStorage.setItem("mincart_lang", lang);
                 localStorage.setItem("mp_lang", lang);
             } catch (e) {}
@@ -7063,6 +7207,10 @@
         function applyLanguage() {
             const t = i18n[currentLang];
             document.documentElement.lang = currentLang === "hi" ? "hi" : "en";
+            document.querySelectorAll("[data-i18n]").forEach(element => {
+                const translation = t[element.dataset.i18n];
+                if (translation) element.textContent = translation;
+            });
             const brandTagline = document.getElementById("brand-tagline");
             const searchInput = document.getElementById("search-input");
             const cartBtnLabel = document.getElementById("cart-btn-label");
@@ -7368,10 +7516,11 @@
             const previousDetails = details.textContent.trim();
 
             if (!navigator.geolocation) {
+                fallbackIPLocation();
                 title.textContent = selectedLocationToken ? previousTitle : "Location detect nahi hui";
                 details.textContent = selectedLocationToken
                     ? previousDetails
-                    : "Browser GPS available nahi hai; location box par click karein.";
+                    : "Approximate location check ho raha hai...";
                 return;
             }
 
@@ -7402,6 +7551,9 @@
                     }
                 },
                 error => {
+                    if (error.code === 2 || error.code === 3) {
+                        fallbackIPLocation();
+                    }
                     if (selectedLocationToken) {
                         title.textContent = previousTitle;
                         details.textContent = previousDetails;
@@ -7413,6 +7565,43 @@
                         : "Try again or click here to enter a pincode.";
                 }
             );
+        }
+
+        function updateLocationUI(city, region) {
+            const title = document.getElementById("loc-main-title");
+            const details = document.getElementById("loc-sub-details");
+            if (title) title.textContent = "Approximate location";
+            if (details) details.textContent = [city, region].filter(Boolean).join(", ");
+        }
+
+        async function fallbackIPLocation() {
+            if (selectedLocationToken) return;
+            try {
+                const response = await fetch("https://ipwho.is/");
+                if (!response.ok) throw new Error(`IP location request failed (${response.status})`);
+                const data = await response.json();
+                if (!data.success) throw new Error(data.message || "IP location unavailable");
+                updateLocationUI(data.city, data.region);
+            } catch (error) {
+                console.warn("Could not detect approximate IP location", error);
+                showToast("Approximate location nahi mil saki.");
+            }
+        }
+
+        function initLocationPermissionAutoDetect() {
+            if (!navigator.permissions || typeof navigator.permissions.query !== "function") {
+                detectUserLocationAuto();
+                return;
+            }
+            navigator.permissions.query({ name: "geolocation" }).then(status => {
+                if (status.state === "granted") detectUserLocationAuto();
+                status.onchange = () => {
+                    if (status.state === "granted") detectUserLocationAuto();
+                };
+            }).catch(error => {
+                console.warn("Could not monitor geolocation permission", error);
+                detectUserLocationAuto();
+            });
         }
 
         function checkManualPincode() {
@@ -7539,7 +7728,7 @@
     </div>
     <script>
         window.addEventListener("DOMContentLoaded", () => {
-            detectUserLocationAuto();
+            initLocationPermissionAutoDetect();
         });
     </script>
     <script src="{% static 'script.js' %}?v=20261216-forgot-pin-v1"></script>
