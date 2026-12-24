@@ -51,7 +51,7 @@ window.MincartHistory = (function () {
             "orders-modal", "orders-backdrop", "ai-chat-panel", "spin-modal",
             "spin-backdrop", "quickview-modal", "quickview-backdrop",
             "scan-modal", "scan-backdrop", "locationModal", "loginModal",
-            "accountModal", "myOrdersModal"
+            "accountModal", "myOrdersModal", "coinWalletModal"
         ].forEach(id => {
             const element = document.getElementById(id);
             if (element) element.style.display = "none";
@@ -126,6 +126,12 @@ window.MincartHistory = (function () {
                     break;
                 case "account":
                     if (typeof openMincartAccount === "function") openMincartAccount();
+                    break;
+                case "account-orders":
+                    if (typeof openAccountOrders === "function") openAccountOrders();
+                    break;
+                case "wallet":
+                    if (typeof openMinCoinsWallet === "function") openMinCoinsWallet();
                     break;
                 case "settings":
                     if (typeof toggleSettings === "function") toggleSettings();
@@ -316,6 +322,10 @@ window.openLoginModal = function () {
 };
 
 window.openMyOrdersModal = function () {
+    if (typeof openAccountOrders === "function") {
+        openAccountOrders();
+        return;
+    }
     const modal = document.getElementById("myOrdersModal");
     if (!modal) return;
     modal.style.display = "flex";

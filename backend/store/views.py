@@ -1,4 +1,5 @@
 import math
+import base64
 import hashlib
 import hmac
 import json
@@ -208,7 +209,11 @@ def _evaluate_coupon(phone, coupon_code, subtotal):
 
     phone_order_filter = {
         "$and": [
-            {"$or": [{"customer_phone": phone}, {"phone": phone}]},
+            {"$or": [
+                {"customer_phone": phone},
+                {"phone": phone},
+                {"mobile_normalized": phone},
+            ]},
             {"order_status": {"$ne": "Cancelled"}},
             {"order_status": {"$ne": "CANCELLED"}},
             {"status": {"$ne": "Cancelled"}},
@@ -333,7 +338,8 @@ def _record_customer_login_failure(identity, remote_ip):
 
 
 def _normalize_phone(phone):
-    return re.sub(r"\D", "", str(phone or ""))
+    digits = re.sub(r"\D", "", str(phone or ""))
+    return digits[-10:] if len(digits) >= 10 else digits
 
 
 def _get_or_create_wallet(phone):
@@ -567,6 +573,113 @@ def get_products(request):
         "status": "success",
         "count": len(clean_products),
         "products": clean_products
+    })
+
+
+@api_view(["POST"])
+def scan_product(request):
+    image = request.data.get("image")
+    if hasattr(image, "read"):
+        try:
+            image_bytes = image.read()
+            mime_type = getattr(image, "content_type", "image/jpeg") or "image/jpeg"
+        except Exception:
+            logger.exception("Could not read scanner image")
+            return Response({"success": False, "error": "Image could not be read."}, status=400)
+    elif isinstance(image, str):
+        try:
+            header, encoded = image.split(",", 1) if "," in image else ("", image)
+            mime_type = header.split(";")[0].replace("data:", "") or "image/jpeg"
+            image_bytes = base64.b64decode(encoded)
+        except Exception:
+            return Response({"success": False, "error": "Invalid image data."}, status=400)
+    else:
+        return Response({"success": False, "error": "A product image is required."}, status=400)
+
+    if not image_bytes or len(image_bytes) > 8 * 1024 * 1024:
+        return Response({"success": False, "error": "Image is empty or too large."}, status=400)
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return Response({
+            "success": False,
+            "error": "Product scanner is not configured.",
+        }, status=503)
+
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        + urllib.parse.quote(model, safe="-_.")
+        + ":generateContent"
+    )
+    payload = {
+        "contents": [{
+            "parts": [
+                {"text": (
+                    "Identify the main grocery or household product in this photo. "
+                    "Return only a short JSON object with one key: keyword. "
+                    "Use a simple store search keyword such as milk, notebook, turmeric, "
+                    "LED bulb, or chips. Do not add explanation."
+                )},
+                {
+                    "inline_data": {
+                        "mime_type": mime_type,
+                        "data": base64.b64encode(image_bytes).decode("ascii"),
+                    }
+                },
+            ]
+        }],
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 80}
+    }
+    request_obj = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request_obj, timeout=15) as response:
+            gemini_data = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError):
+        logger.exception("Gemini scanner request failed")
+        return Response({"success": False, "error": "Product scan service unavailable."}, status=503)
+
+    try:
+        text = gemini_data["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.I))
+        keyword = str(parsed.get("keyword") or "").strip()
+    except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
+        logger.exception("Gemini scanner returned an invalid response")
+        return Response({"success": False, "error": "Product could not be identified."}, status=502)
+    if not keyword or len(keyword) > 80:
+        return Response({"success": False, "error": "Product could not be identified."}, status=502)
+
+    if not mongo_connected:
+        return Response({"success": False, "error": "Product catalog unavailable."}, status=503)
+    pattern = re.compile(re.escape(keyword), re.I)
+    docs = list(products_collection.find({
+        "$or": [
+            {"name": pattern},
+            {"hi": pattern},
+            {"hindi_name": pattern},
+            {"category": pattern},
+        ]
+    }).limit(20))
+    matches = []
+    for doc in docs:
+        product_id = str(doc.get("product_id") or doc.get("id") or doc.get("_id") or "")
+        if product_id:
+            matches.append({
+                "product_id": product_id,
+                "name": str(doc.get("name") or "Product"),
+                "category": str(doc.get("category") or ""),
+                "price": doc.get("price"),
+                "unit": str(doc.get("unit") or ""),
+            })
+    return Response({
+        "success": True,
+        "detected_keyword": keyword,
+        "matches": matches,
     })
 
 
@@ -1240,6 +1353,7 @@ def create_order(request):
         "_id": order_id,
         "customer_name": customer_name,
         "customer_phone": phone,
+        "mobile_normalized": phone,
         "address": address,
         "items": verified_items,
         "total_amount": subtotal,

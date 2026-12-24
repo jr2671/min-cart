@@ -1096,6 +1096,29 @@
             position: relative;
             overflow: hidden;
         }
+        .scan-action-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 10px 0 4px;
+        }
+        .scan-primary-btn,
+        .scan-secondary-btn {
+            min-height: 42px;
+            border-radius: 10px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .scan-primary-btn {
+            border: none;
+            background: #0c831f;
+            color: #fff;
+        }
+        .scan-secondary-btn {
+            border: 1.5px solid #0c831f;
+            background: #fff;
+            color: #0c831f;
+        }
         #scan-camera {
             position: absolute;
             inset: 0;
@@ -1140,7 +1163,7 @@
             border-radius: 999px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
             display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             padding: 5px 8px;
             gap: 2px;
         }
@@ -2082,6 +2105,17 @@
         body.dark-mode #accountModal [style*="color:#334155"] {
             color: #f9fafb !important;
         }
+        body.dark-mode #coinWalletModal > div {
+            background: #1f2937;
+            color: #f9fafb;
+        }
+        body.dark-mode #coin-wallet-login-message,
+        body.dark-mode #wallet-modal-history {
+            color: #e5e7eb !important;
+        }
+        body.dark-mode #account-orders-subpage .settings-header {
+            background: #1f2937 !important;
+        }
 
         /* =========================================================
            3. ANIMATED BILINGUAL HERO BANNER
@@ -2860,7 +2894,7 @@
             font-size: 13.5px;
         }
 
-        @media (max-width: 760px) {
+        @media (max-width: 768px) {
             header {
                 grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
                 justify-items: stretch;
@@ -2903,13 +2937,21 @@
             .header-auth-actions { gap: 5px; }
             .header-auth-btn { padding: 8px 9px; font-size: 11px; }
             .mc-loc-sub { max-width: none; }
-            .brand { padding: 7px 12px; justify-self: center; grid-column: 2; grid-row: 1; }
+            .brand { padding: 7px 10px; justify-self: center; grid-column: 2; grid-row: 1; }
             .brand img { height: 34px; width: 46px; }
             .brand-text { font-size: 21px; }
             .brand-text .brand-sub { font-size: 10.5px; }
             .header-actions { justify-self: end; margin-left: auto; grid-column: 3; grid-row: 1; }
+            .header-actions .coin-wallet-btn {
+                width: 34px;
+                height: 34px;
+                font-size: 17px;
+            }
             .categories { grid-template-columns: repeat(3, 1fr); }
             .settings-btn, .cart-btn { padding: 8px 11px; font-size: 12.5px; }
+            .scan-action-row { grid-template-columns: 1fr; }
+            .scan-action-row button { font-size: 12px; }
+            .addr-chip { padding: 6px 8px; font-size: 11px; }
         }
         /* =========================================================
            7. SECURE HOME DEALS & CATEGORY BROWSER
@@ -3588,7 +3630,7 @@
         </a>
 
         <div class="header-actions" style="justify-self:end;">
-            <button type="button" id="coinBtn" class="coin-wallet-btn" onclick="openMincartAccount()" title="MinCoins Wallet" aria-label="MinCoins Wallet">
+            <button type="button" id="coinBtn" class="coin-wallet-btn" onclick="openMinCoinsWallet()" title="MinCoins Wallet" aria-label="MinCoins Wallet">
                 <span aria-hidden="true">🪙</span>
             </button>
         </div>
@@ -3740,7 +3782,7 @@
                 </div>
             </div>
 
-            <div class="first-order-strip">
+            <div class="first-order-strip" role="button" tabindex="0" aria-label="Copy MIN50 coupon code" onclick="handlePromoBanner('MIN50')" onkeydown="if(event.key==='Enter'||event.key===' ') handlePromoBanner('MIN50')">
                 <span>Enjoy extra <strong>₹50 OFF</strong> on your first order with code <strong>MIN50</strong></span>
                 <span class="strip-arrow">→</span>
             </div>
@@ -4204,10 +4246,6 @@
                 <span class="bnav-icon">🏠</span>
                 <span data-i18n="nav_home">Home</span>
             </button>
-            <button type="button" class="bnav-btn" onclick="openMyOrdersModal()">
-                <span class="bnav-icon">📦</span>
-                <span data-i18n="nav_orders">Orders</span>
-            </button>
             <button type="button" class="bnav-btn" onclick="toggleFavoritesModal()">
                 <span class="bnav-icon">❤️</span>
                 <span data-i18n="nav_favorites">Favorites</span>
@@ -4243,6 +4281,17 @@
             <div id="scan-status-icon" style="font-size:28px;">📦</div>
             <div id="scan-status" role="status" aria-live="polite" style="font-size:11.5px; font-weight:700; color:#0c831f; margin-top:4px;">Camera ready. Tap scan to open.</div>
         </div>
+        <div class="scan-action-row">
+            <button type="button" class="scan-primary-btn" onclick="captureAndScan()">
+                <span aria-hidden="true">📸</span> Click Photo &amp; Scan
+            </button>
+            <button type="button" class="scan-secondary-btn" onclick="document.getElementById('scan-photo-input').click()">
+                <span aria-hidden="true">⬆️</span> Upload Photo
+            </button>
+            <input id="scan-photo-input" type="file" accept="image/*" capture="environment" hidden onchange="scanUploadedPhoto(this.files[0])">
+            <canvas id="scan-canvas" hidden></canvas>
+        </div>
+        <div id="scan-result-message" role="status" aria-live="polite" style="min-height:18px; margin:8px 0; text-align:center; font-size:12px; font-weight:700; color:#475569;"></div>
         <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:8px;">Tap any item to instant-scan &amp; open:</div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">
             <button type="button" class="addr-chip" onclick="simulateScan(3)">🥛 Amul Milk</button>
@@ -4587,6 +4636,8 @@
         const favorites = new Set();
         let activeCoupon = null;
         let activeCouponDetails = null;
+        let isCheckingCoupon = false;
+        let pendingCoupon = "";
         let couponValidationRevision = 0;
         let couponRevalidationTimer = null;
         let minCoinsBalance = 0;
@@ -4611,6 +4662,10 @@
                 MincartHistory.push({ view: page, page });
             }
             currentPage = page;
+            if (typeof setMincartAccountView === "function") {
+                setMincartAccountView(true);
+            }
+            if (typeof updateViewCartBar === "function") updateViewCartBar();
             document.body.classList.toggle("category-view", page === "categories");
             const homeEl = document.getElementById("page-home");
             const exp10El = document.getElementById("page-express10");
@@ -4729,6 +4784,89 @@
             if (icon) icon.style.display = "block";
         }
 
+        function setScanMessage(message, isError = false) {
+            const messageEl = document.getElementById("scan-result-message");
+            const status = document.getElementById("scan-status");
+            if (messageEl) {
+                messageEl.textContent = message;
+                messageEl.style.color = isError ? "#b91c1c" : "#0c831f";
+            }
+            if (status) {
+                status.textContent = message;
+                status.style.color = isError ? "#b91c1c" : "#0c831f";
+            }
+        }
+
+        async function compressScanImage(source) {
+            const canvas = document.getElementById("scan-canvas");
+            if (!canvas) throw new Error("Scanner canvas unavailable.");
+            const sourceWidth = source.naturalWidth || source.videoWidth || source.width;
+            const sourceHeight = source.naturalHeight || source.videoHeight || source.height;
+            if (!sourceWidth || !sourceHeight) throw new Error("Photo capture failed. Try again.");
+            const scale = Math.min(1, 800 / Math.max(sourceWidth, sourceHeight));
+            canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+            canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+            const context = canvas.getContext("2d");
+            context.drawImage(source, 0, 0, canvas.width, canvas.height);
+            return new Promise((resolve, reject) => {
+                canvas.toBlob(blob => {
+                    if (blob) resolve(blob);
+                    else reject(new Error("Photo compression failed."));
+                }, "image/jpeg", 0.75);
+            });
+        }
+
+        async function postScanImage(blob) {
+            setScanMessage("Scanning product...");
+            const formData = new FormData();
+            formData.append("image", blob, "scan.jpg");
+            const response = await fetch("/api/scan-product/", {
+                method: "POST",
+                credentials: "same-origin",
+                body: formData
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+                throw new Error(result.error || result.message || "Product scan failed.");
+            }
+            const keyword = String(result.detected_keyword || "").trim();
+            if (!keyword) throw new Error("Product keyword could not be detected.");
+            const searchInput = document.getElementById("search-input");
+            if (searchInput) searchInput.value = keyword;
+            handleTopSearch(keyword);
+            stopScanCamera();
+            toggleScanModal(true);
+            showToast(`Found: ${keyword}`);
+        }
+
+        async function captureAndScan() {
+            const video = document.getElementById("scan-camera");
+            if (!video || !scanCameraStream) {
+                setScanMessage("Camera unavailable. Upload a photo instead.", true);
+                return;
+            }
+            try {
+                const blob = await compressScanImage(video);
+                await postScanImage(blob);
+            } catch (error) {
+                setScanMessage(error.message || "Could not scan the photo.", true);
+            }
+        }
+
+        async function scanUploadedPhoto(file) {
+            if (!file) return;
+            try {
+                const image = new Image();
+                image.src = URL.createObjectURL(file);
+                await image.decode();
+                const blob = await compressScanImage(image);
+                URL.revokeObjectURL(image.src);
+                await postScanImage(blob);
+            } catch (error) {
+                setScanMessage(error.message || "Could not scan the uploaded photo.", true);
+            }
+        }
+
         async function toggleScanModal(skipHistory = false) {
             const modal = document.getElementById("scan-modal");
             const backdrop = document.getElementById("scan-backdrop");
@@ -4776,6 +4914,7 @@
         }
 
         function toggleFavoritesModal() {
+            if (typeof setMincartAccountView === "function") setMincartAccountView(true);
             const modal = document.getElementById("favorites-modal");
             const backdrop = document.getElementById("favorites-backdrop");
             const isOpen = modal.style.display === "block";
@@ -4786,10 +4925,12 @@
                 }
                 modal.style.display = "none";
                 backdrop.style.display = "none";
+                updateViewCartBar();
                 return;
             }
             modal.style.display = isOpen ? "none" : "block";
             backdrop.style.display = isOpen ? "none" : "block";
+            updateViewCartBar();
             renderFavoritesFolder();
             MincartHistory.push({ view: "favorites", page: currentPage });
         }
@@ -5469,15 +5610,37 @@
             const title = document.getElementById("account-modal-title");
             const icon = document.getElementById("account-modal-icon");
             const status = document.getElementById("accountStatus");
+            const mainView = document.getElementById("account-main-view");
+            const settingsView = document.getElementById("account-settings-subview");
+            const ordersView = document.getElementById("account-orders-subpage");
             if (title) {
                 title.textContent = isAccountView ? "My Account" : i18n[currentLang].settingsTitle;
             }
             if (icon) icon.textContent = isAccountView ? "👤" : "⚙️";
             if (status) status.style.display = isAccountView ? "" : "none";
-            ["account-profile-section", "account-wallet-section", "account-actions-section"].forEach(id => {
-                const section = document.getElementById(id);
-                if (section) section.style.display = isAccountView ? "" : "none";
-            });
+            if (mainView) mainView.style.display = isAccountView ? "block" : "none";
+            if (settingsView) settingsView.style.display = isAccountView ? "none" : "block";
+            if (ordersView) ordersView.style.display = "none";
+        }
+
+        function openAccountSettings() {
+            setMincartAccountView(false);
+            MincartHistory.push({ view: "settings", page: currentPage });
+        }
+
+        function setAccountOrdersView() {
+            const mainView = document.getElementById("account-main-view");
+            const settingsView = document.getElementById("account-settings-subview");
+            const ordersView = document.getElementById("account-orders-subpage");
+            const title = document.getElementById("account-modal-title");
+            const icon = document.getElementById("account-modal-icon");
+            const status = document.getElementById("accountStatus");
+            if (mainView) mainView.style.display = "none";
+            if (settingsView) settingsView.style.display = "none";
+            if (ordersView) ordersView.style.display = "block";
+            if (title) title.textContent = "My Orders";
+            if (icon) icon.textContent = "📦";
+            if (status) status.style.display = "none";
         }
 
         function openMincartAccount() {
@@ -5485,10 +5648,17 @@
                 window.openLoginModal();
                 return;
             }
+            const modal = document.getElementById("accountModal");
+            if (modal && modal.style.display === "flex" &&
+                (document.getElementById("account-orders-subpage")?.style.display === "block" ||
+                 document.getElementById("account-settings-subview")?.style.display === "block")) {
+                setMincartAccountView(true);
+                return;
+            }
             renderMincartAccount();
             setMincartAccountView(true);
-            const modal = document.getElementById("accountModal");
             if (modal) modal.style.display = "flex";
+            updateViewCartBar();
             MincartHistory.push({ view: "account", page: currentPage });
         }
 
@@ -5507,21 +5677,56 @@
         }
 
         function closeMincartAccount(skipHistory = false) {
-            if (!skipHistory && ["account", "settings"].includes(MincartHistory.current().view)) {
+            if (!skipHistory && ["account", "settings", "account-orders"].includes(MincartHistory.current().view)) {
                 MincartHistory.back();
                 return;
             }
+
             const modal = document.getElementById("accountModal");
             if (modal) modal.style.display = "none";
+            updateViewCartBar();
             if (returnToLoginAfterSettings) {
                 returnToLoginAfterSettings = false;
                 window.openLoginModal();
             }
         }
 
+        function openMinCoinsWallet() {
+            const modal = document.getElementById("coinWalletModal");
+            const loginMessage = document.getElementById("coin-wallet-login-message");
+            const details = document.getElementById("coin-wallet-details");
+            if (!modal) return;
+            modal.style.display = "flex";
+            const loggedIn = Boolean(mincartUser?.phone);
+            if (loginMessage) loginMessage.style.display = loggedIn ? "none" : "block";
+            if (details) details.style.display = loggedIn ? "block" : "none";
+            if (loggedIn) fetchCoinWallet(mincartUser.phone);
+            updateViewCartBar();
+            MincartHistory.push({ view: "wallet", page: currentPage });
+        }
+
+        function closeMinCoinsWallet(skipHistory = false) {
+            if (!skipHistory && MincartHistory.current().view === "wallet") {
+                MincartHistory.back();
+                return;
+            }
+            const modal = document.getElementById("coinWalletModal");
+            if (modal) modal.style.display = "none";
+            updateViewCartBar();
+        }
+
         function openAccountOrders() {
-            closeMincartAccount(true);
-            window.openMyOrdersModal();
+            if (!mincartUser) {
+                window.openLoginModal();
+                return;
+            }
+            renderMincartAccount();
+            setAccountOrdersView();
+            const modal = document.getElementById("accountModal");
+            if (modal) modal.style.display = "flex";
+            updateViewCartBar();
+            loadMyOrders();
+            MincartHistory.push({ view: "account-orders", page: currentPage });
         }
 
         function editAccountDetails() {
@@ -5586,7 +5791,7 @@
         }
 
         async function loadMyOrders() {
-            const lists = ["orders-modal-list"]
+            const lists = ["account-orders-list", "orders-modal-list"]
                 .map(id => document.getElementById(id))
                 .filter(Boolean);
             const loggedInPhone = mincartUser?.phone || localStorage.getItem("mincart_customer_phone");
@@ -5619,7 +5824,7 @@
         }
 
         function renderMincartOrders(orders) {
-            const lists = ["orders-modal-list", "myOrdersContainer"]
+            const lists = ["account-orders-list", "orders-modal-list", "myOrdersContainer"]
                 .map(id => document.getElementById(id))
                 .filter(Boolean);
             if (!lists.length) return;
@@ -5876,6 +6081,7 @@
             }
             modal.style.display = isOpen ? "none" : "block";
             backdrop.style.display = isOpen ? "none" : "block";
+            updateViewCartBar();
             if (document.getElementById("memory-grid").children.length === 0) {
                 initMemoryGame();
             }
@@ -6269,21 +6475,47 @@
             updateCartUI();
             scheduleCouponRevalidation();
             renderProducts();
+            if (pendingCoupon) {
+                const input = document.getElementById("coupon-input");
+                if (input) input.value = pendingCoupon;
+                pendingCoupon = "";
+                applyCoupon();
+            }
             showFloatingCartBar();
         }
 
-        let cartBarTimer = null;
-
         function showFloatingCartBar() {
-            const cartBar = document.getElementById("floating-cart-bar");
-            if (!cartBar) return;
+            updateViewCartBar();
+        }
 
-            cartBar.classList.add("show");
-            if (cartBarTimer) clearTimeout(cartBarTimer);
-            cartBarTimer = setTimeout(() => {
-                cartBar.classList.remove("show");
-                cartBarTimer = null;
-            }, 20000);
+        function updateViewCartBar() {
+            const bar = document.getElementById("floating-cart-bar");
+            const text = document.getElementById("floating-cart-text");
+            const cartModal = document.getElementById("cart-modal");
+            const accountModal = document.getElementById("accountModal");
+            const walletModal = document.getElementById("coinWalletModal");
+            const favoritesModal = document.getElementById("favorites-modal");
+            if (!bar || !text) return;
+            let totalQty = 0;
+            let totalPrice = 0;
+            Object.entries(cart).forEach(([id, qty]) => {
+                const quantity = Number(qty || 0);
+                const product = cartProductCache.get(String(id)) ||
+                    products.find(item => item.id === Number(id));
+                if (quantity > 0) {
+                    totalQty += quantity;
+                    totalPrice += product ? Number(product.price || 0) * quantity : 0;
+                }
+            });
+            const cartClosed = !cartModal || cartModal.style.display !== "block";
+            const otherModalClosed =
+                (!accountModal || accountModal.style.display !== "flex") &&
+                (!walletModal || walletModal.style.display !== "flex") &&
+                (!favoritesModal || favoritesModal.style.display !== "block");
+            const shouldShow = totalQty > 0 && currentPage === "home" &&
+                cartClosed && otherModalClosed;
+            bar.classList.toggle("show", shouldShow);
+            text.textContent = `🛒 ${totalQty} ${totalQty === 1 ? "Item" : "Items"} • ₹${roundToRupees(totalPrice)}`;
         }
 
         function updateQty(id, delta) {
@@ -6336,8 +6568,8 @@
             const equivalent = (Number.isFinite(value) ? value : 0).toFixed(2);
             const headerCoins = document.getElementById("header-mincoins");
             const headerValue = document.getElementById("header-mincoins-value");
-            const settingsBalance = document.getElementById("settings-wallet-balance");
-            const settingsValue = document.getElementById("settings-wallet-value");
+            const walletBalance = document.getElementById("wallet-modal-balance");
+            const walletValue = document.getElementById("wallet-modal-value");
             const useText = document.getElementById("use-coins-text");
             const walletInfo = document.getElementById("walletCoinsInfo");
             const coinCheckbox = document.getElementById("use-coins-checkbox");
@@ -6345,8 +6577,8 @@
             const canRedeem = phone.length === 10 && phone === coinIdentityPhone && minCoinsBalance > 0;
             if (headerCoins) headerCoins.textContent = `${formatMinCoins(minCoinsBalance)} MinCoins`;
             if (headerValue) headerValue.textContent = `₹${equivalent}`;
-            if (settingsBalance) settingsBalance.textContent = `${formatMinCoins(minCoinsBalance)} coins`;
-            if (settingsValue) settingsValue.textContent = `Equivalent value: ₹${equivalent}`;
+            if (walletBalance) walletBalance.textContent = `${formatMinCoins(minCoinsBalance)} coins`;
+            if (walletValue) walletValue.textContent = `₹${equivalent}`;
             if (useText) useText.textContent = "Use Coins";
             if (walletInfo) {
                 walletInfo.textContent = phone.length !== 10
@@ -6361,7 +6593,7 @@
                 }
             }
 
-            const history = document.getElementById("coin-history");
+            const history = document.getElementById("wallet-modal-history");
             const transactions = wallet?.coin_transactions || [];
             if (history) {
                 history.innerHTML = transactions.length
@@ -6411,8 +6643,14 @@
                     walletInfo.textContent = "Coin balance load ho raha hai...";
                 }
             }
-            if (digits.length === 10) fetchCoinWallet(digits);
-            if (activeCoupon) scheduleCouponRevalidation();
+            if (digits.length === 10) {
+                fetchCoinWallet(digits);
+                const couponInput = document.getElementById("coupon-input");
+                if (couponInput?.value.trim()) applyCoupon();
+                else if (activeCoupon) scheduleCouponRevalidation();
+            } else if (activeCoupon) {
+                removeCouponCode();
+            }
         }
 
         function toggleCoinRedemption(checked) {
@@ -6475,8 +6713,7 @@
                 feeNoteEl.textContent = "(₹199+ par Free 10 - 30 mins Delivery, warna ₹25 / ₹199+ पर मुफ़्त डिलीवरी)";
                 const couponStatus = document.getElementById("coupon-status");
                 if (couponStatus && !activeCoupon) couponStatus.textContent = "";
-                const floatBar = document.getElementById("floating-cart-bar");
-                if (floatBar) floatBar.classList.remove("show");
+                updateViewCartBar();
                 return;
             }
 
@@ -6530,7 +6767,12 @@
                     couponStatusMessage = `Checking ${activeCoupon} for the current cart...`;
                 }
             }
-            if (couponStatusEl) couponStatusEl.textContent = couponStatusMessage;
+            if (couponStatusEl) {
+                setCouponStatus(
+                    couponStatusMessage,
+                    couponStatusMessage.includes("applied") ? "success" : "neutral"
+                );
+            }
             if (subtotalEl) subtotalEl.textContent = String(roundToRupees(subtotal));
             if (couponDiscountRow) couponDiscountRow.style.display = discount > 0 ? "flex" : "none";
             if (couponDiscountName) couponDiscountName.textContent = activeCoupon || "";
@@ -6568,23 +6810,51 @@
                 feeNoteEl.textContent = `${selectedSpeed}-Min Delivery Fee: ₹${baseFee} • Add ₹${diff} more for FREE delivery`;
             }
 
-            const floatBar = document.getElementById("floating-cart-bar");
-            const floatText = document.getElementById("floating-cart-text");
-            if (floatBar && floatText) {
-                const cartQty = cartEntries.reduce((sum, [, qty]) => sum + Number(qty || 0), 0);
-                const cartSubtotal = cartEntries.reduce((sum, [id, qty]) => {
-                    const product = cartProductCache.get(String(id)) ||
-                        products.find(item => item.id === Number(id));
-                    return sum + (product ? product.price * Number(qty || 0) : 0);
-                }, 0);
-                if (cartQty <= 0) floatBar.classList.remove("show");
-                const cartDisplayTotal = buyNowItem ? cartSubtotal : finalPayable;
-                floatText.textContent = `🛒 ${cartQty} ${cartQty === 1 ? "Item" : "Items"} • ₹${roundToRupees(cartDisplayTotal)}`;
-            }
+            updateViewCartBar();
         }
 
         function quickCoupon(code) {
-            document.getElementById("coupon-input").value = code;
+            handlePromoBanner(code);
+        }
+
+        function setCouponStatus(message, type = "neutral") {
+            const status = document.getElementById("coupon-status");
+            if (!status) return;
+            status.textContent = message;
+            status.style.color = type === "error"
+                ? "#dc2626"
+                : type === "success" ? "#15803d" : "#64748b";
+        }
+
+        async function copyPromoCode(code) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(code);
+                }
+            } catch (error) {
+                console.warn("Coupon copy was blocked.", error);
+            }
+        }
+
+        function handlePromoBanner(code) {
+            const normalizedCode = String(code || "").trim().toUpperCase();
+            if (!normalizedCode) return;
+            copyPromoCode(normalizedCode);
+            const cartHasItems = Object.values(cart).some(qty => Number(qty) > 0);
+            const input = document.getElementById("coupon-input");
+            if (input) input.value = normalizedCode;
+            if (!cartHasItems) {
+                pendingCoupon = normalizedCode;
+                showToast(normalizedCode === "FREE10"
+                    ? "Code FREE10 copied! Add items to cart for free delivery + ₹10 OFF"
+                    : "Code MIN50 copied! Add items to cart to get ₹50 OFF");
+                const productsSection = document.getElementById("products-section");
+                if (productsSection) productsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+                return;
+            }
+            pendingCoupon = "";
+            const modal = document.getElementById("cart-modal");
+            if (modal && modal.style.display !== "block") toggleCart();
             applyCoupon();
         }
 
@@ -6603,7 +6873,7 @@
             couponValidationRevision += 1;
             activeCouponDetails = null;
             const status = document.getElementById("coupon-status");
-            if (status) status.textContent = `Rechecking ${activeCoupon} for the updated cart...`;
+            if (status) setCouponStatus(`Rechecking ${activeCoupon} for the updated cart...`, "neutral");
             couponRevalidationTimer = setTimeout(() => {
                 couponRevalidationTimer = null;
                 if (activeCoupon) applyCoupon(true);
@@ -6612,19 +6882,19 @@
 
         async function applyCoupon(silent = false) {
             const code = (document.getElementById("coupon-input").value || "").trim().toUpperCase();
-            const status = document.getElementById("coupon-status");
+            if (isCheckingCoupon) return;
             if (!code) {
                 removeCouponCode();
                 return;
             }
             if (!couponRules[code] || !couponRules[code].active) {
-                if (status) status.textContent = "Invalid or inactive coupon code.";
+                setCouponStatus("Invalid or inactive coupon code.", "error");
                 return;
             }
 
             const phone = (document.getElementById("checkout-phone").value || "").trim();
             if (!/^[6-9]\d{9}$/.test(phone)) {
-                if (status) status.textContent = "Coupon check ke liye pehle valid mobile number dalein.";
+                setCouponStatus("Coupon check ke liye pehle valid mobile number dalein.", "error");
                 return;
             }
             const checkoutEntries = buyNowItem
@@ -6641,15 +6911,18 @@
                 return {product_id: product.product_id, qty: Number(qty)};
             });
             if (!items.length || invalidCartItem) {
-                if (status) status.textContent = "Coupon apply karne se pehle cart mein item add karein.";
+                setCouponStatus("Coupon apply karne se pehle cart mein item add karein.", "error");
                 return;
             }
 
+            isCheckingCoupon = true;
             activeCoupon = code;
             activeCouponDetails = null;
             const revision = ++couponValidationRevision;
             setCouponControlsApplied(false);
-            if (status) status.textContent = `Checking ${code} with current catalog prices...`;
+            const applyButton = document.getElementById("apply-coupon-btn");
+            if (applyButton) applyButton.disabled = true;
+            setCouponStatus(`Checking ${code} with current catalog prices...`, "neutral");
             try {
                 const response = await fetch("/api/coupons/validate/", {
                     method: "POST",
@@ -6669,7 +6942,7 @@
                     activeCouponDetails = null;
                     setCouponControlsApplied(false);
                     updateCartUI();
-                    if (status) status.textContent = result.message || "Coupon apply nahi ho paya.";
+                    setCouponStatus(result.message || "Coupon apply nahi ho paya.", "error");
                     return;
                 }
                 const discount = Number(result.discount);
@@ -6688,7 +6961,7 @@
                 document.getElementById("coupon-input").value = code;
                 setCouponControlsApplied(true);
                 updateCartUI();
-                if (status) status.textContent = result.message || `Coupon ${code} applied.`;
+                setCouponStatus(result.message || `Coupon ${code} applied.`, "success");
                 if (!silent) showToast(`Coupon ${code} applied!`);
             } catch (error) {
                 if (revision !== couponValidationRevision || activeCoupon !== code) return;
@@ -6696,7 +6969,10 @@
                 activeCouponDetails = null;
                 setCouponControlsApplied(false);
                 updateCartUI();
-                if (status) status.textContent = error.message || "Coupon verify karne mein network error aaya.";
+                setCouponStatus(error.message || "Coupon verify karne mein network error aaya.", "error");
+            } finally {
+                isCheckingCoupon = false;
+                if (applyButton) applyButton.disabled = false;
             }
         }
 
@@ -6717,6 +6993,7 @@
         }
 
         function toggleCart() {
+            if (typeof setMincartAccountView === "function") setMincartAccountView(true);
             const modal = document.getElementById("cart-modal");
             const backdrop = document.getElementById("cart-backdrop");
             const isOpen = modal.style.display === "block";
@@ -6732,6 +7009,7 @@
                     updateCartUI();
                     scheduleCouponRevalidation();
                 }
+                updateViewCartBar();
             } else {
                 const categoryModal = document.getElementById("mc-new-cat-modal");
                 if (categoryModal && !categoryModal.hidden) {
@@ -6740,8 +7018,10 @@
                 updateCartUI();
                 modal.style.display = "block";
                 backdrop.style.display = "block";
+                updateCheckoutButtonText();
                 const floatBar = document.getElementById("floating-cart-bar");
                 if (floatBar) floatBar.classList.remove("show");
+                updateViewCartBar();
                 MincartHistory.push({ view: "cart", page: currentPage });
             }
         }
@@ -6775,6 +7055,7 @@
             document.querySelectorAll("#pay-methods-wrap .pay-opt").forEach(b => b.classList.remove("active"));
             btn.classList.add("active");
             selectedPayMethod = btn.getAttribute("data-pay") || "PhonePe";
+            updateCheckoutButtonText();
             const det = document.getElementById("pay-detail-input");
             if (det) {
                 if (selectedPayMethod.includes("UPI") || selectedPayMethod.includes("PhonePe") || selectedPayMethod.includes("Paytm")) {
@@ -7204,7 +7485,7 @@
                 Boolean(loginModal && loginModal.style.display === "flex");
             if (returnToLoginAfterSettings) loginModal.style.display = "none";
             if (mincartUser) renderMincartAccount();
-            setMincartAccountView(Boolean(mincartUser));
+            setMincartAccountView(false);
             const modal = document.getElementById("accountModal");
             if (modal) modal.style.display = "flex";
             MincartHistory.push({ view: "settings", page: currentPage });
@@ -7889,6 +8170,7 @@
                 <h3 id="account-modal-title" style="margin:0;">My Account</h3>
                 <div id="accountStatus" style="font-size:12px; color:#0c831f; margin-top:5px;"></div>
             </div>
+            <div id="account-main-view">
             <div id="account-profile-section" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
                 <div style="margin-bottom:14px;">
                     <div style="font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase;">Customer Name</div>
@@ -7907,21 +8189,21 @@
                     <div id="accountCustomerAddress" style="font-size:14px; line-height:1.5; color:#334155; margin-top:3px; white-space:pre-wrap;"></div>
                 </div>
             </div>
-            <div id="account-wallet-section" style="margin-top:12px; padding:12px; border:1.5px solid #f5b82e; border-radius:12px; background:#fffdf2;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <strong style="color:#7c4a03;">🪙 MinCoins Wallet</strong>
-                    <strong id="settings-wallet-balance" style="color:#0c831f;">0 coins</strong>
-                </div>
-                <div id="settings-wallet-value" style="font-size:12px; color:#64748b; margin-top:4px;">Equivalent value: ₹0.00</div>
-                <div id="coin-history" style="max-height:120px; overflow:auto; margin-top:8px; font-size:12px; color:#475569;">Enter your mobile number at checkout to open your wallet.</div>
-            </div>
             <div id="account-actions-section" style="display:grid; gap:9px; margin-top:16px;">
-                <button type="button" onclick="openAccountOrders()" style="padding:11px; background:#0c831f; color:#fff; border:none; border-radius:9px; font-weight:800; cursor:pointer;">📦 My Orders</button>
+                <button type="button" onclick="openAccountOrders()" style="padding:11px; background:#0c831f; color:#fff; border:none; border-radius:9px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+                    <span>📦 My Orders</span><span aria-hidden="true">›</span>
+                </button>
                 <button type="button" onclick="editAccountDetails()" style="padding:11px; background:#e5e7eb; color:#1f2937; border:none; border-radius:9px; font-weight:800; cursor:pointer;">✏️ Edit Name / Address</button>
                 <button type="button" onclick="closeMincartAccount(true); toggleFavoritesModal();" style="padding:11px; background:#fef3c7; color:#92400e; border:none; border-radius:9px; font-weight:800; cursor:pointer;">❤️ Favorites</button>
+                <button type="button" onclick="openAccountSettings()" style="padding:11px; background:#e0f2fe; color:#075985; border:none; border-radius:9px; font-weight:800; cursor:pointer;">⚙️ Settings</button>
                 <button type="button" onclick="logoutFromAccount()" style="padding:11px; background:#fee2e2; color:#b91c1c; border:none; border-radius:9px; font-weight:800; cursor:pointer;">Logout</button>
             </div>
-            <div id="account-settings-section" style="margin-top:18px; padding-top:16px; border-top:1px solid #e2e8f0;">
+            </div>
+            <div id="account-settings-subview" style="display:none;">
+                <div class="settings-header" style="margin-bottom:14px;">
+                    <button type="button" onclick="setMincartAccountView(true)" style="border:none; background:#f1f5f9; padding:8px 11px; border-radius:8px; cursor:pointer;">← Back</button>
+                    <h3 style="margin:0;">Settings</h3>
+                </div>
                 <div id="lang-section-label" style="font-size:13.5px; font-weight:800; color:#334155;">Choose Language / भाषा चुनें</div>
                 <div class="lang-options">
                     <button type="button" class="lang-option-btn active" data-lang="both" onclick="setLanguage('both')">
@@ -7944,6 +8226,31 @@
                     <a class="support-link-btn wa-btn" href="https://wa.me/919800012345?text=Hi%20Min-cart%20Support" target="_blank" rel="noopener noreferrer">💬 WhatsApp Help</a>
                     <a class="support-link-btn helpline-btn" href="tel:+919800012345">📞 Contact / Helpline</a>
                 </div>
+            </div>
+            <div id="account-orders-subpage" style="display:none;">
+                <div class="settings-header" style="position:sticky; top:0; z-index:2; background:#fff; padding:10px 0; margin-bottom:12px;">
+                    <button type="button" onclick="setMincartAccountView(true)" style="border:none; background:#f1f5f9; padding:8px 11px; border-radius:8px; cursor:pointer;">← Back</button>
+                    <h3 style="margin:0;">My Orders</h3>
+                </div>
+                <div id="account-orders-list" style="display:grid; gap:10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="coinWalletModal" role="dialog" aria-modal="true" aria-labelledby="coin-wallet-title" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.62); z-index:10002; justify-content:center; align-items:center; padding:16px; box-sizing:border-box;">
+        <div style="background:#fff; width:100%; max-width:430px; max-height:88vh; overflow-y:auto; border-radius:16px; padding:20px; position:relative;">
+            <button type="button" onclick="closeMinCoinsWallet()" aria-label="Close MinCoins wallet" style="position:absolute; right:14px; top:12px; border:none; background:none; font-size:18px; cursor:pointer;">✖️</button>
+            <h3 id="coin-wallet-title" style="margin:0 0 14px; text-align:center;">🪙 MinCoins Wallet</h3>
+            <div id="coin-wallet-login-message" style="display:none; padding:12px; border-radius:10px; background:#f8fafc; color:#475569; text-align:center;">
+                Login to view your MinCoins.
+                <button type="button" onclick="closeMinCoinsWallet(true); openMincartAccount();" style="margin-top:10px; padding:8px 12px; border:none; border-radius:8px; background:#0c831f; color:#fff; cursor:pointer;">Login</button>
+            </div>
+            <div id="coin-wallet-details">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px; border:1.5px solid #f5b82e; border-radius:12px; background:#fffdf2;">
+                    <strong id="wallet-modal-balance" style="color:#0c831f;">0 coins</strong>
+                    <strong id="wallet-modal-value" style="color:#7c4a03;">₹0.00</strong>
+                </div>
+                <div id="wallet-modal-history" style="margin-top:14px; display:grid; gap:8px; font-size:12px; color:#475569;">No coin transactions yet.</div>
             </div>
         </div>
     </div>

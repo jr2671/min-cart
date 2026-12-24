@@ -332,10 +332,42 @@ body {
     align-items: center;
     font-size: 12.5px;
     font-weight: 600;
+    cursor: pointer;
+    pointer-events: auto;
+    position: relative;
+    z-index: 2;
+    touch-action: manipulation;
+}
+.first-order-strip:active {
+    transform: scale(0.99);
 }
 @keyframes shimmerStrip {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
+}
+
+@media (max-width: 768px) {
+  header {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+  }
+  header > .header-left {
+    grid-column: 1;
+  }
+  header > .brand {
+    grid-column: 2;
+    justify-self: center;
+  }
+  header > .header-actions {
+    grid-column: 3;
+    justify-self: end;
+  }
+  header > .header-actions .coin-wallet-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 17px;
+  }
 }
 .strip-arrow {
     background: #1f2937;
