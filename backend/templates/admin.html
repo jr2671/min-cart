@@ -335,6 +335,11 @@
               <input type="url" id="prodImageRight" placeholder="Right photo URL (https://...)">
               <img id="prodImageRightPreview" class="photo-preview" alt="Right photo preview">
             </div>
+            <div class="photo-field">
+              <label for="prodImageUpper">Upper / Top Photo (Optional)</label>
+              <input type="url" id="prodImageUpper" placeholder="Upper/top photo URL (https://...)">
+              <img id="prodImageUpperPreview" class="photo-preview" alt="Upper or top photo preview">
+            </div>
             <button type="submit" id="addProdBtn" class="btn btn-primary">Save Product</button>
           </form>
           <p id="productFormMessage" class="notice" role="status"></p>
@@ -439,14 +444,18 @@
     const loginSection = document.getElementById("loginSection");
     const dashboardSection = document.getElementById("dashboardSection");
 
-    const photoInputIds = ["prodImage", "prodImageBack", "prodImageLeft", "prodImageRight"];
+    const photoInputIds = ["prodImage", "prodImageBack", "prodImageLeft", "prodImageRight", "prodImageUpper"];
     function imageMapForProduct(product) {
-      const result = ["", "", "", ""];
+      const result = ["", "", "", "", ""];
       const images = Array.isArray(product.images) ? product.images : [];
       images.forEach(image => {
         const label = String(image.label || "").toLowerCase();
         const url = String(image.url || image.image_url || "").trim();
-        const index = label === "back" ? 1 : label === "left" ? 2 : label === "right" ? 3 : 0;
+        const index = label === "back" ? 1
+          : label === "left" ? 2
+          : label === "right" ? 3
+          : label === "upper" || label === "top" ? 4
+          : 0;
         if (url) result[index] = url;
       });
       if (!result[0]) result[0] = String(product.image_url || product.image || "").trim();
@@ -829,7 +838,7 @@
       try {
         const photoUrls = photoInputIds.map(id => document.getElementById(id).value.trim());
         const images = photoUrls
-          .map((url, index) => url ? { label: ["Front", "Back", "Left", "Right"][index], url } : null)
+          .map((url, index) => url ? { label: ["Front", "Back", "Left", "Right", "Upper"][index], url } : null)
           .filter(Boolean);
         const payload = {
           name: document.getElementById("prodName").value.trim(),

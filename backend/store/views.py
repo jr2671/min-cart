@@ -30,7 +30,7 @@ from .db import db, mongo_connected, products_col, orders_col, users_col, settin
 orders_collection = orders_col
 products_collection = products_col
 
-PRODUCT_IMAGE_LABELS = ("Front", "Back", "Left", "Right")
+PRODUCT_IMAGE_LABELS = ("Front", "Back", "Left", "Right", "Upper")
 
 
 def _normalize_product_images(images_value, primary_image="", existing_images=None):
@@ -47,7 +47,9 @@ def _normalize_product_images(images_value, primary_image="", existing_images=No
         raw_images = []
 
     normalized = []
-    for index, item in enumerate(raw_images[:4]):
+    canonical_labels = {label.casefold(): label for label in PRODUCT_IMAGE_LABELS}
+    canonical_labels["top"] = "Upper"
+    for index, item in enumerate(raw_images[:5]):
         if isinstance(item, dict):
             url = str(item.get("url") or item.get("image_url") or item.get("src") or "").strip()
             label = str(item.get("label") or "").strip()
@@ -58,6 +60,7 @@ def _normalize_product_images(images_value, primary_image="", existing_images=No
             continue
         if not label:
             label = PRODUCT_IMAGE_LABELS[index] if index < len(PRODUCT_IMAGE_LABELS) else f"Angle {index + 1}"
+        label = canonical_labels.get(label.casefold(), label)
         normalized.append({"label": label, "url": url})
 
     primary_image = str(primary_image or "").strip()
@@ -71,7 +74,7 @@ def _normalize_product_images(images_value, primary_image="", existing_images=No
     if not normalized:
         normalized = [{"label": "Front", "url": primary_image}] if primary_image else []
 
-    normalized = normalized[:4]
+    normalized = normalized[:5]
     return normalized
 otp_collection = db["customer_otps"] if db is not None else None
 coupon_usage_collection = db["coupon_usage"] if db is not None else None

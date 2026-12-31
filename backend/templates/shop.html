@@ -57,6 +57,34 @@
     }
     .topbar-actions, .topbar-brand, .tabs, .stock-actions,
     .card-head, .card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .shop-photo-preview {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(54px, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+      max-width: 360px;
+    }
+    .shop-photo-preview figure {
+      min-width: 0;
+      margin: 0;
+      text-align: center;
+    }
+    .shop-photo-preview img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #f3f4f6;
+    }
+    .shop-photo-preview figcaption {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--muted);
+      font-size: 10px;
+      white-space: nowrap;
+    }
     .container { max-width: 980px; margin: 18px auto; padding: 0 16px; }
     input[type="password"], input[type="text"], input[type="number"] {
       padding: 9px 11px;
@@ -723,6 +751,24 @@
           className: "muted",
           text: `Price: ₹${product.price || 0} • Current Stock: ${stock}`
         }));
+        const photoUrls = ["Front", "Back", "Left", "Right", "Upper"].map(label => {
+          const images = Array.isArray(product.images) ? product.images : [];
+          const match = images.find(image =>
+            String(image.label || "").toLowerCase() === label.toLowerCase() ||
+            (label === "Upper" && String(image.label || "").toLowerCase() === "top")
+          );
+          return match ? String(match.url || match.image_url || "").trim() : "";
+        });
+        const photos = createElement("div", { className: "shop-photo-preview" });
+        ["Front", "Back", "Left", "Right", "Upper"].forEach((label, index) => {
+          const figure = createElement("figure");
+          const image = createElement("img");
+          image.src = photoUrls[index] || "/static/images/min-cart-logo.svg";
+          image.alt = `${label} product photo`;
+          figure.append(image, createElement("figcaption", { text: label }));
+          photos.appendChild(figure);
+        });
+        details.appendChild(photos);
 
         const actions = createElement("div", { className: "stock-actions" });
         const input = createElement("input", { type: "number" });

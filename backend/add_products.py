@@ -1,6 +1,8 @@
 from store.db import products_col
 from store.db import mongo_connected
 
+PRODUCT_IMAGE_LABELS = ("Front", "Back", "Left", "Right", "Upper")
+
 IMAGE_URLS = {
     "groceries": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80",
     "rice": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=80",
@@ -49,6 +51,30 @@ new_products = [
     {"name": "Kangaro Stapler No. 10 with Pins", "price": 75, "category": "Stationery", "stock": 30, "image": IMAGE_URLS["writing"]},
 ]
 
+def with_product_images(product):
+    product = dict(product)
+    main_image = str(product.get("image") or product.get("image_url") or "").strip()
+    raw_images = product.get("images")
+    if not isinstance(raw_images, list):
+        raw_images = []
+    images = []
+    for index, item in enumerate(raw_images[:5]):
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("url") or item.get("image_url") or "").strip()
+        if not url:
+            continue
+        label = str(item.get("label") or PRODUCT_IMAGE_LABELS[index]).strip()
+        label = "Upper" if label.casefold() == "top" else label
+        images.append({"label": label, "url": url})
+    if main_image:
+        images = [image for image in images if image["url"] != main_image]
+        images.insert(0, {"label": "Front", "url": main_image})
+    product["image"] = main_image
+    product["image_url"] = main_image
+    product["images"] = images
+    return product
+
 def seed_products():
     if not mongo_connected:
         raise RuntimeError(
@@ -56,11 +82,7 @@ def seed_products():
         )
 
     for product in sample_products + new_products:
-        product = dict(product)
-        main_image = str(product.get("image") or "").strip()
-        if main_image:
-            product["image_url"] = main_image
-            product["images"] = [{"label": "Front", "url": main_image}]
+        product = with_product_images(product)
         products_col.update_one(
             {"name": product["name"]},
             {"$set": product},

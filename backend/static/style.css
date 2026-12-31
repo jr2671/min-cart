@@ -31,6 +31,15 @@ body {
   cursor: zoom-in;
 }
 
+.qv-gallery-changing {
+  animation: qv-photo-change .22s ease-out;
+}
+
+@keyframes qv-photo-change {
+  from { opacity: .35; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 .qv-gallery-arrow {
   position: absolute;
   top: 50%;
@@ -73,8 +82,8 @@ body {
 }
 
 .qv-gallery-thumb {
-  width: 48px;
-  height: 48px;
+  width: 68px;
+  min-height: 64px;
   padding: 2px;
   border: 2px solid transparent;
   border-radius: 8px;
@@ -85,9 +94,21 @@ body {
 
 .qv-gallery-thumb img {
   width: 100%;
-  height: 100%;
+  height: 42px;
   object-fit: cover;
   border-radius: 5px;
+}
+
+.qv-gallery-thumb-label {
+  display: block;
+  overflow: hidden;
+  padding-top: 2px;
+  color: #475569;
+  font-size: 9px;
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .qv-gallery-thumb.active { border-color: #0c831f; }

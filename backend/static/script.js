@@ -20,6 +20,9 @@ window.MincartProductGallery = function MincartProductGallery(options) {
         if (!imageElement || !images[index]) return;
         imageElement.src = images[index].url;
         imageElement.alt = `${images[index].label || "Product"} photo`;
+        imageElement.classList.remove("qv-gallery-changing");
+        void imageElement.offsetWidth;
+        imageElement.classList.add("qv-gallery-changing");
         if (badge) badge.textContent = `${images[index].label || "Photo"} • ${index + 1} / ${images.length}`;
         if (thumbnails) {
             thumbnails.replaceChildren();
@@ -32,7 +35,10 @@ window.MincartProductGallery = function MincartProductGallery(options) {
                     const thumb = document.createElement("img");
                     thumb.src = image.url;
                     thumb.alt = image.label || `Photo ${imageIndex + 1}`;
-                    button.appendChild(thumb);
+                    const label = document.createElement("span");
+                    label.className = "qv-gallery-thumb-label";
+                    label.textContent = image.label || `Photo ${imageIndex + 1}`;
+                    button.append(thumb, label);
                     button.addEventListener("click", () => {
                         index = imageIndex;
                         render();
