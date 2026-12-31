@@ -1825,18 +1825,21 @@
             left: 50%;
             transform: translate(-50%, -50%);
             width: min(400px, 92vw);
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
             background: #fff;
             border-radius: 18px;
             padding: 18px;
             box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28);
             z-index: 245;
         }
+        #qv-add-btn, #qv-buy-btn { min-height: 44px; }
         .qv-img {
             width: 100%;
-            height: 200px;
-            object-fit: cover;
+            height: 100%;
+            object-fit: contain;
             border-radius: 12px;
-            margin-bottom: 12px;
+            margin-bottom: 0;
         }
         .tap-target {
             position: absolute;
@@ -4224,20 +4227,38 @@
 
         <!-- Product Quick-View Modal -->
     <div id="quickview-backdrop" onclick="closeQuickView()"></div>
-    <div id="quickview-modal" role="dialog" aria-modal="true">
-        <div class="settings-header" style="margin-bottom:10px;">
-            <h3 id="qv-title" style="font-size:16px;">Product Details</h3>
-            <button type="button" onclick="closeQuickView()" style="background:none; border:none; font-size:20px; cursor:pointer;">✖</button>
+    <div id="quickview-modal" role="dialog" aria-modal="true" aria-labelledby="qv-title">
+        <div class="qv-modal-header">
+            <button type="button" class="qv-back-btn" onclick="closeQuickView()" aria-label="Close product details">← <span>Back</span></button>
+            <h3 id="qv-title">Product Details</h3>
+            <button type="button" class="qv-close-btn" onclick="closeQuickView()" aria-label="Close product details">✖</button>
         </div>
-        <img id="qv-img" class="qv-img" src="" alt="Product preview">
-        <div id="qv-hi" style="font-size:13px; font-weight:700; color:#0c831f;"></div>
-        <div id="qv-meta" style="font-size:12.5px; color:#64748b; margin:4px 0 10px;"></div>
-        <div id="qv-price-row" style="font-size:18px; font-weight:800; margin-bottom:12px;"></div>
-        <p id="qv-stock-warning" style="display:none; color:#b91c1c; font-size:12px; font-weight:800; margin-bottom:8px;">Out of Stock</p>
-        <div style="display:flex; gap:8px;">
-            <button type="button" id="qv-add-btn" class="add-btn" style="flex:1; padding:11px;">+ ADD TO CART</button>
-            <button type="button" id="qv-buy-btn" class="buy-now-btn" style="flex:1; padding:11px;">Buy Now →</button>
+        <div class="qv-modal-body">
+            <section class="qv-gallery-column" aria-label="Product photos">
+                <div id="qv-gallery" class="qv-gallery">
+                    <img id="qv-img" class="qv-img" src="" alt="Product preview">
+                    <button type="button" id="qv-gallery-prev" class="qv-gallery-arrow prev" aria-label="Previous photo">&lt;</button>
+                    <button type="button" id="qv-gallery-next" class="qv-gallery-arrow next" aria-label="Next photo">&gt;</button>
+                    <div id="qv-gallery-badge" class="qv-gallery-badge"></div>
+                </div>
+                <div id="qv-gallery-thumbnails" class="qv-gallery-thumbnails"></div>
+            </section>
+            <section class="qv-detail-column">
+                <div id="qv-hi" class="qv-hi"></div>
+                <div id="qv-meta" class="qv-meta"></div>
+                <div id="qv-price-row" class="qv-price-row"></div>
+                <p id="qv-stock-warning" class="qv-stock-warning">Out of Stock</p>
+                <div id="qv-description" class="qv-description"></div>
+            </section>
         </div>
+        <div class="qv-modal-actions">
+            <button type="button" id="qv-add-btn" class="add-btn">+ ADD TO CART</button>
+            <button type="button" id="qv-buy-btn" class="buy-now-btn">Buy Now →</button>
+        </div>
+    </div>
+    <div id="qv-image-zoom" role="dialog" aria-modal="true" aria-label="Full product image">
+        <button type="button" id="qv-image-zoom-close" aria-label="Close full image">✖</button>
+        <img id="qv-image-zoom-img" src="" alt="Full product image">
     </div>
 
         <div class="bottom-dock">
@@ -4574,6 +4595,7 @@
                         in_stock: product.in_stock === true && stock > 0,
                         rating: String(product.rating || "New"),
                         img: String(product.image || product.img || product.image_url || "/static/images/min-cart-logo.svg"),
+                        images: Array.isArray(product.images) ? product.images : [],
                         delivery_time: product.delivery_time === "10 min" ? "10 min" : "30 min"
                     };
                 });
@@ -7557,11 +7579,36 @@
             const p = resolveCartProduct(productOrId);
             if (!p) return;
             document.getElementById("qv-title").textContent = p.name;
-            document.getElementById("qv-img").src = p.img;
-            document.getElementById("qv-hi").textContent = p.hi;
-            document.getElementById("qv-meta").textContent = `${p.category} • ${p.unit} • ⚡ 10 - 30 mins`;
+            document.getElementById("qv-hi").textContent = p.hi || p.name_hi || p.name || "";
+            const fallbackImage = String(p.img || p.image_url || p.image || "/static/images/min-cart-logo.svg");
+            const galleryImages = (Array.isArray(p.images) && p.images.length
+                ? p.images
+                : [{ label: "Front", url: fallbackImage }])
+                .filter(image => image && String(image.url || image.image_url || "").trim())
+                .map((image, index) => ({
+                    label: String(image.label || ["Front", "Back", "Left", "Right"][index] || "Photo"),
+                    url: String(image.url || image.image_url || "")
+                }));
+            if (typeof window.MincartProductGallery === "function") {
+                window.MincartProductGallery({
+                    images: galleryImages,
+                    imageId: "qv-img",
+                    galleryId: "qv-gallery",
+                    badgeId: "qv-gallery-badge",
+                    thumbnailsId: "qv-gallery-thumbnails",
+                    previousId: "qv-gallery-prev",
+                    nextId: "qv-gallery-next"
+                });
+            } else {
+                document.getElementById("qv-img").src = galleryImages[0].url;
+            }
+            document.getElementById("qv-meta").textContent =
+                `${p.category || "Product"} • ${p.unit || "1 pack"} • ⚡ ${getDeliveryTime(p)}`;
             const save = p.mrp > p.price ? ` (Save ₹${p.mrp - p.price})` : "";
-            document.getElementById("qv-price-row").innerHTML = `₹${p.price} <span style="font-size:13px; color:#94a3b8; text-decoration:line-through; font-weight:600;">₹${p.mrp}</span><span style="font-size:12px; color:#0c831f; margin-left:6px;">${save}</span>`;
+            document.getElementById("qv-price-row").innerHTML =
+                `₹${p.price} ${p.mrp > p.price ? `<span style="font-size:13px; color:#94a3b8; text-decoration:line-through; font-weight:600;">₹${p.mrp}</span><span style="font-size:12px; color:#0c831f;">${save}</span>` : ""}`;
+            document.getElementById("qv-description").textContent =
+                p.description || p.desc || "Fresh, quality product selected for everyday use.";
             const available = productIsAvailable(p);
             const addButton = document.getElementById("qv-add-btn");
             const buyButton = document.getElementById("qv-buy-btn");
@@ -7577,8 +7624,11 @@
                 MincartHistory.replace({ view: "cart", page: currentPage });
                 buyNow(p.id);
             };
+            const mainImage = document.getElementById("qv-img");
+            mainImage.onclick = () => openQuickViewZoom(mainImage.src);
             document.getElementById("quickview-modal").style.display = "block";
             document.getElementById("quickview-backdrop").style.display = "block";
+            document.body.style.overflow = "hidden";
             MincartHistory.push({
                 view: "quickview",
                 productId: p.id,
@@ -7593,7 +7643,27 @@
             }
             document.getElementById("quickview-modal").style.display = "none";
             document.getElementById("quickview-backdrop").style.display = "none";
+            closeQuickViewZoom();
+            document.body.style.overflow = "";
         }
+
+        function openQuickViewZoom(imageUrl) {
+            const zoom = document.getElementById("qv-image-zoom");
+            const zoomImage = document.getElementById("qv-image-zoom-img");
+            if (!zoom || !zoomImage || !imageUrl) return;
+            zoomImage.src = imageUrl;
+            zoom.classList.add("open");
+        }
+
+        function closeQuickViewZoom() {
+            const zoom = document.getElementById("qv-image-zoom");
+            if (zoom) zoom.classList.remove("open");
+        }
+
+        document.getElementById("qv-image-zoom-close").addEventListener("click", closeQuickViewZoom);
+        document.getElementById("qv-image-zoom").addEventListener("click", event => {
+            if (event.target.id === "qv-image-zoom") closeQuickViewZoom();
+        });
 
         applyLanguage();
         renderOrderHistory();

@@ -29,6 +29,50 @@ from .db import db, mongo_connected, products_col, orders_col, users_col, settin
 
 orders_collection = orders_col
 products_collection = products_col
+
+PRODUCT_IMAGE_LABELS = ("Front", "Back", "Left", "Right")
+
+
+def _normalize_product_images(images_value, primary_image="", existing_images=None):
+    raw_images = images_value
+    if isinstance(raw_images, str):
+        try:
+            raw_images = json.loads(raw_images)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            raw_images = []
+
+    if raw_images is None:
+        raw_images = existing_images or []
+    elif not isinstance(raw_images, list):
+        raw_images = []
+
+    normalized = []
+    for index, item in enumerate(raw_images[:4]):
+        if isinstance(item, dict):
+            url = str(item.get("url") or item.get("image_url") or item.get("src") or "").strip()
+            label = str(item.get("label") or "").strip()
+        else:
+            url = str(item or "").strip()
+            label = ""
+        if not url:
+            continue
+        if not label:
+            label = PRODUCT_IMAGE_LABELS[index] if index < len(PRODUCT_IMAGE_LABELS) else f"Angle {index + 1}"
+        normalized.append({"label": label, "url": url})
+
+    primary_image = str(primary_image or "").strip()
+    if primary_image:
+        normalized = [
+            image for image in normalized
+            if image["url"] != primary_image and image["label"].casefold() != "front"
+        ]
+        normalized.insert(0, {"label": "Front", "url": primary_image})
+
+    if not normalized:
+        normalized = [{"label": "Front", "url": primary_image}] if primary_image else []
+
+    normalized = normalized[:4]
+    return normalized
 otp_collection = db["customer_otps"] if db is not None else None
 coupon_usage_collection = db["coupon_usage"] if db is not None else None
 customer_wallets_collection = db["customer_wallets"] if db is not None else None
@@ -547,6 +591,8 @@ def get_products(request):
 
         stock = _safe_non_negative_int(doc.get("stock", 10), 10)
         in_stock = bool(doc.get("in_stock", True)) and stock > 0
+        main_image = str(doc.get("image") or doc.get("image_url") or "").strip()
+        images = _normalize_product_images(doc.get("images"), main_image)
 
         clean_products.append({
             "id": product_id,
@@ -560,7 +606,9 @@ def get_products(request):
             "price": float(doc.get("price") or 0),
             "mrp": float(doc.get("mrp") or doc.get("price") or 0),
             "unit": doc.get("unit") or doc.get("weight") or "1 pack",
-            "image": doc.get("image") or doc.get("image_url") or "",
+            "image": main_image,
+            "image_url": main_image,
+            "images": images,
             "description": doc.get("description") or "",
             "in_stock": bool(in_stock),
             "stock": stock,
@@ -721,6 +769,9 @@ def admin_add_product(request):
     hindi_name = str(data.get("hindi_name", "")).strip()
     category = str(data.get("category", "Groceries")).strip()
     image_url = str(data.get("image_url", "")).strip()
+    images = _normalize_product_images(data.get("images"), image_url)
+    if images and not image_url:
+        image_url = images[0]["url"]
 
     try:
         price = float(data.get("price", 0))
@@ -749,6 +800,7 @@ def admin_add_product(request):
         "mrp": mrp if mrp >= price else price,
         "stock": stock,
         "image_url": image_url,
+        "images": images,
         "delivery_time": _normalize_delivery_time(data.get("delivery_time")),
         "in_stock": stock > 0,
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -791,6 +843,18 @@ def admin_update_delete_product(request, product_id):
         update_fields["category"] = str(data["category"]).strip()
     if "image_url" in data:
         update_fields["image_url"] = str(data["image_url"]).strip()
+        update_fields["images"] = _normalize_product_images(
+            existing.get("images"),
+            update_fields["image_url"],
+            existing.get("images"),
+        )
+    if "images" in data:
+        existing_images = existing.get("images") or []
+        incoming_primary = str(data.get("image_url") or existing.get("image_url") or existing.get("image") or "").strip()
+        normalized_images = _normalize_product_images(data.get("images"), incoming_primary, existing_images)
+        update_fields["images"] = normalized_images
+        if normalized_images:
+            update_fields["image_url"] = normalized_images[0]["url"]
 
     try:
         if "price" in data:

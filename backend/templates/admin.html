@@ -81,6 +81,13 @@
       display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 12px; margin-top: 14px;
     }
+    .photo-field { display: grid; gap: 6px; align-content:start; }
+    .photo-field label { font-size: 12px; font-weight: 800; color: #374151; }
+    .photo-preview {
+      display: none; width: 100%; height: 86px; object-fit: contain;
+      border: 1px solid var(--border); border-radius: 8px; background: #f8fafc;
+    }
+    .photo-preview.visible { display: block; }
     input, select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 0.9rem; background: #fff;
@@ -308,7 +315,26 @@
             <input type="number" id="prodPrice" placeholder="Selling Price (₹) *" min="0.01" step="0.01" required>
             <input type="number" id="prodMrp" placeholder="MRP (₹)" min="0" step="0.01">
             <input type="number" id="prodStock" placeholder="Stock Qty *" min="0" step="1" required>
-            <input type="url" id="prodImage" placeholder="Image URL (https://...)">
+            <div class="photo-field">
+              <label for="prodImage">Front Photo (Main)</label>
+              <input type="url" id="prodImage" placeholder="Front photo URL (https://...)">
+              <img id="prodImagePreview" class="photo-preview" alt="Front photo preview">
+            </div>
+            <div class="photo-field">
+              <label for="prodImageBack">Back Photo (Optional)</label>
+              <input type="url" id="prodImageBack" placeholder="Back photo URL (https://...)">
+              <img id="prodImageBackPreview" class="photo-preview" alt="Back photo preview">
+            </div>
+            <div class="photo-field">
+              <label for="prodImageLeft">Left Side Photo (Optional)</label>
+              <input type="url" id="prodImageLeft" placeholder="Left photo URL (https://...)">
+              <img id="prodImageLeftPreview" class="photo-preview" alt="Left photo preview">
+            </div>
+            <div class="photo-field">
+              <label for="prodImageRight">Right Side Photo (Optional)</label>
+              <input type="url" id="prodImageRight" placeholder="Right photo URL (https://...)">
+              <img id="prodImageRightPreview" class="photo-preview" alt="Right photo preview">
+            </div>
             <button type="submit" id="addProdBtn" class="btn btn-primary">Save Product</button>
           </form>
           <p id="productFormMessage" class="notice" role="status"></p>
@@ -408,9 +434,54 @@
     const ORDER_STATUSES = ["Order Placed", "Packed", "Out for Delivery", "Delivered", "Cancelled"];
     let allProducts = [];
     let allOrders = [];
+    let editingProductId = null;
 
     const loginSection = document.getElementById("loginSection");
     const dashboardSection = document.getElementById("dashboardSection");
+
+    const photoInputIds = ["prodImage", "prodImageBack", "prodImageLeft", "prodImageRight"];
+    function imageMapForProduct(product) {
+      const result = ["", "", "", ""];
+      const images = Array.isArray(product.images) ? product.images : [];
+      images.forEach(image => {
+        const label = String(image.label || "").toLowerCase();
+        const url = String(image.url || image.image_url || "").trim();
+        const index = label === "back" ? 1 : label === "left" ? 2 : label === "right" ? 3 : 0;
+        if (url) result[index] = url;
+      });
+      if (!result[0]) result[0] = String(product.image_url || product.image || "").trim();
+      return result;
+    }
+
+    function updatePhotoPreview(inputId) {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(`${inputId}Preview`);
+      const url = input.value.trim();
+      preview.src = url;
+      preview.classList.toggle("visible", Boolean(url));
+      preview.onerror = () => preview.classList.remove("visible");
+    }
+
+    function fillProductForm(product) {
+      editingProductId = String(product.product_id || product._id || "");
+      document.getElementById("prodName").value = product.name || "";
+      document.getElementById("prodHindi").value = product.hindi_name || "";
+      document.getElementById("prodCategory").value = product.category || "Groceries";
+      document.getElementById("prodDelivery").value = product.delivery_time === "10 min" ? "10 min" : "30 min";
+      document.getElementById("prodPrice").value = product.price ?? "";
+      document.getElementById("prodMrp").value = product.mrp ?? product.price ?? "";
+      document.getElementById("prodStock").value = product.stock ?? 0;
+      imageMapForProduct(product).forEach((url, index) => {
+        document.getElementById(photoInputIds[index]).value = url;
+        updatePhotoPreview(photoInputIds[index]);
+      });
+      document.getElementById("addProdBtn").textContent = "Update Product";
+      document.getElementById("productsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    photoInputIds.forEach(inputId => {
+      document.getElementById(inputId).addEventListener("input", () => updatePhotoPreview(inputId));
+    });
 
     function getCSRFToken() {
       const input = document.querySelector("[name=csrfmiddlewaretoken]");
@@ -723,6 +794,11 @@
 
           const actionCell = document.createElement("td");
           actionCell.className = "row-actions";
+          const editButton = document.createElement("button");
+          editButton.type = "button";
+          editButton.className = "btn btn-outline";
+          editButton.textContent = "Edit Photos";
+          editButton.addEventListener("click", () => fillProductForm(product));
           const saveButton = document.createElement("button");
           saveButton.type = "button";
           saveButton.className = "btn btn-primary";
@@ -737,7 +813,7 @@
           deleteButton.className = "btn btn-danger";
           deleteButton.textContent = "Delete";
           deleteButton.addEventListener("click", () => deleteProduct(productId));
-          actionCell.append(saveButton, deleteButton);
+          actionCell.append(editButton, saveButton, deleteButton);
 
           row.append(nameCell, categoryCell, speedCell, priceCell, stockCell, actionCell);
           tbody.appendChild(row);
@@ -751,20 +827,35 @@
       button.disabled = true;
       message.textContent = "";
       try {
-        const data = await apiRequest("/api/admin/products/", {
-          method: "POST",
+        const photoUrls = photoInputIds.map(id => document.getElementById(id).value.trim());
+        const images = photoUrls
+          .map((url, index) => url ? { label: ["Front", "Back", "Left", "Right"][index], url } : null)
+          .filter(Boolean);
+        const payload = {
+          name: document.getElementById("prodName").value.trim(),
+          hindi_name: document.getElementById("prodHindi").value.trim(),
+          category: document.getElementById("prodCategory").value,
+          delivery_time: document.getElementById("prodDelivery").value,
+          price: document.getElementById("prodPrice").value,
+          mrp: document.getElementById("prodMrp").value || document.getElementById("prodPrice").value,
+          stock: document.getElementById("prodStock").value,
+          image_url: photoUrls[0],
+          images
+        };
+        const data = await apiRequest(
+          editingProductId
+            ? `/api/admin/products/${encodeURIComponent(editingProductId)}/`
+            : "/api/admin/products/",
+          {
+          method: editingProductId ? "PUT" : "POST",
           body: JSON.stringify({
-            name: document.getElementById("prodName").value.trim(),
-            hindi_name: document.getElementById("prodHindi").value.trim(),
-            category: document.getElementById("prodCategory").value,
-            delivery_time: document.getElementById("prodDelivery").value,
-            price: document.getElementById("prodPrice").value,
-            mrp: document.getElementById("prodMrp").value || document.getElementById("prodPrice").value,
-            stock: document.getElementById("prodStock").value,
-            image_url: document.getElementById("prodImage").value.trim()
+            ...payload
           })
         });
         event.target.reset();
+        editingProductId = null;
+        document.getElementById("addProdBtn").textContent = "Save Product";
+        photoInputIds.forEach(inputId => updatePhotoPreview(inputId));
         message.textContent = data.message || "Product safely add ho gaya!";
         message.classList.remove("error");
         await loadAdminProducts();

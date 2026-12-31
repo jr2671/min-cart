@@ -56,6 +56,11 @@ def seed_products():
         )
 
     for product in sample_products + new_products:
+        product = dict(product)
+        main_image = str(product.get("image") or "").strip()
+        if main_image:
+            product["image_url"] = main_image
+            product["images"] = [{"label": "Front", "url": main_image}]
         products_col.update_one(
             {"name": product["name"]},
             {"$set": product},

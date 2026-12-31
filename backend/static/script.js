@@ -4,6 +4,72 @@ let ordersFetchPending = false;
 let pendingVerifyPhone = "";
 let pendingPinResetPhone = "";
 
+window.MincartProductGallery = function MincartProductGallery(options) {
+    const images = Array.isArray(options.images)
+        ? options.images.filter(image => image && String(image.url || "").trim())
+        : [];
+    const imageElement = document.getElementById(options.imageId);
+    const gallery = document.getElementById(options.galleryId);
+    const badge = document.getElementById(options.badgeId);
+    const thumbnails = document.getElementById(options.thumbnailsId);
+    const previous = document.getElementById(options.previousId);
+    const next = document.getElementById(options.nextId);
+    let index = 0;
+
+    function render() {
+        if (!imageElement || !images[index]) return;
+        imageElement.src = images[index].url;
+        imageElement.alt = `${images[index].label || "Product"} photo`;
+        if (badge) badge.textContent = `${images[index].label || "Photo"} • ${index + 1} / ${images.length}`;
+        if (thumbnails) {
+            thumbnails.replaceChildren();
+            if (images.length > 1) {
+                images.forEach((image, imageIndex) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = `qv-gallery-thumb${imageIndex === index ? " active" : ""}`;
+                    button.setAttribute("aria-label", `Show ${image.label || `photo ${imageIndex + 1}`}`);
+                    const thumb = document.createElement("img");
+                    thumb.src = image.url;
+                    thumb.alt = image.label || `Photo ${imageIndex + 1}`;
+                    button.appendChild(thumb);
+                    button.addEventListener("click", () => {
+                        index = imageIndex;
+                        render();
+                    });
+                    thumbnails.appendChild(button);
+                });
+            }
+        }
+        const showControls = images.length > 1;
+        if (previous) previous.hidden = !showControls;
+        if (next) next.hidden = !showControls;
+        if (badge) badge.hidden = !showControls;
+    }
+
+    function move(delta) {
+        if (images.length > 1) {
+            index = (index + delta + images.length) % images.length;
+            render();
+        }
+    }
+
+    if (previous) previous.onclick = () => move(-1);
+    if (next) next.onclick = () => move(1);
+
+    let touchStartX = 0;
+    if (gallery) {
+        gallery.ontouchstart = event => {
+            touchStartX = event.touches[0].clientX;
+        };
+        gallery.ontouchend = event => {
+            const delta = event.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(delta) > 45) move(delta > 0 ? -1 : 1);
+        };
+    }
+    render();
+};
+
 window.MincartHistory = (function () {
     const HISTORY_KEY = "mincartView";
     let currentState = { view: "home", page: "home", scrollY: 0 };
