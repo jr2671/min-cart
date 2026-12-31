@@ -855,7 +855,7 @@
             bottom: 78px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 10010;
+            z-index: 10030;
             background: linear-gradient(135deg, #ff7a00 0%, #ea580c 100%);
             color: #fff;
             padding: 11px 18px;
@@ -878,6 +878,13 @@
         }
         body.category-view #floating-cart-bar {
             bottom: 16px;
+        }
+        body.qv-cart-visible #floating-cart-bar {
+            bottom: 12px;
+        }
+        body.qv-cart-visible .bottom-dock,
+        body.quickview-open .bottom-dock {
+            display: none !important;
         }
         body.category-view .bottom-dock {
             display: none;
@@ -1816,7 +1823,7 @@
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.52);
-            z-index: 235;
+            z-index: 10019;
         }
         #quickview-modal {
             display: none;
@@ -1831,7 +1838,7 @@
             border-radius: 18px;
             padding: 18px;
             box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28);
-            z-index: 245;
+            z-index: 10020;
         }
         #qv-add-btn, #qv-buy-btn { min-height: 44px; }
         .qv-img {
@@ -2746,7 +2753,7 @@
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.42);
-            z-index: 190;
+            z-index: 10049;
         }
 
         #cart-modal {
@@ -2759,7 +2766,7 @@
             background: #fff;
             box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
             padding: 20px;
-            z-index: 200;
+            z-index: 10050;
             overflow-y: auto;
         }
 
@@ -4251,10 +4258,10 @@
                 <div id="qv-description" class="qv-description"></div>
             </section>
         </div>
-        <div class="qv-modal-actions">
-            <button type="button" id="qv-add-btn" class="add-btn">+ ADD TO CART</button>
-            <button type="button" id="qv-buy-btn" class="buy-now-btn">Buy Now →</button>
-        </div>
+    </div>
+    <div class="qv-modal-actions">
+        <button type="button" id="qv-add-btn" class="add-btn">+ ADD TO CART</button>
+        <button type="button" id="qv-buy-btn" class="buy-now-btn">Buy Now →</button>
     </div>
     <div id="qv-image-zoom" role="dialog" aria-modal="true" aria-label="Full product image">
         <button type="button" id="qv-image-zoom-close" aria-label="Close full image">✖</button>
@@ -6537,6 +6544,8 @@
             const shouldShow = totalQty > 0 && currentPage === "home" &&
                 cartClosed && otherModalClosed;
             bar.classList.toggle("show", shouldShow);
+            document.body.classList.toggle("qv-cart-visible",
+                shouldShow && document.getElementById("quickview-modal")?.style.display === "block");
             text.textContent = `🛒 ${totalQty} ${totalQty === 1 ? "Item" : "Items"} • ₹${roundToRupees(totalPrice)}`;
         }
 
@@ -7015,6 +7024,10 @@
         }
 
         function toggleCart() {
+            openCart();
+        }
+
+        function openCart() {
             if (typeof setMincartAccountView === "function") setMincartAccountView(true);
             const modal = document.getElementById("cart-modal");
             const backdrop = document.getElementById("cart-backdrop");
@@ -7033,6 +7046,10 @@
                 }
                 updateViewCartBar();
             } else {
+                const quickViewModal = document.getElementById("quickview-modal");
+                if (quickViewModal && quickViewModal.style.display === "block") {
+                    closeQuickView(true);
+                }
                 const categoryModal = document.getElementById("mc-new-cat-modal");
                 if (categoryModal && !categoryModal.hidden) {
                     closeMcCategoryPage(true);
@@ -7628,7 +7645,9 @@
             mainImage.onclick = () => openQuickViewZoom(mainImage.src);
             document.getElementById("quickview-modal").style.display = "block";
             document.getElementById("quickview-backdrop").style.display = "block";
+            document.body.classList.add("quickview-open");
             document.body.style.overflow = "hidden";
+            updateViewCartBar();
             MincartHistory.push({
                 view: "quickview",
                 productId: p.id,
@@ -7643,8 +7662,10 @@
             }
             document.getElementById("quickview-modal").style.display = "none";
             document.getElementById("quickview-backdrop").style.display = "none";
+            document.body.classList.remove("quickview-open", "qv-cart-visible");
             closeQuickViewZoom();
             document.body.style.overflow = "";
+            updateViewCartBar();
         }
 
         function openQuickViewZoom(imageUrl) {

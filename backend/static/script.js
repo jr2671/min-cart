@@ -125,6 +125,7 @@ window.MincartHistory = (function () {
         const categoryModal = document.getElementById("mc-new-cat-modal");
         if (categoryModal) categoryModal.hidden = true;
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        document.body.classList.remove("quickview-open", "qv-cart-visible");
         document.body.style.overflow = "";
         const loginPin = document.getElementById("loginPin");
         if (loginPin) loginPin.value = "";
@@ -138,6 +139,7 @@ window.MincartHistory = (function () {
             clearInterval(orderPollingInterval);
             orderPollingInterval = null;
         }
+        if (typeof updateViewCartBar === "function") updateViewCartBar();
     }
 
     function restore(state) {

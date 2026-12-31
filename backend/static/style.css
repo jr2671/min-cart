@@ -105,8 +105,25 @@ body.dark-mode .qv-gallery-thumb { background: #1e293b; }
   padding: 0 !important;
   border-radius: 18px !important;
   display: none;
-  z-index: 245;
+  z-index: 10020;
   background: #fff;
+}
+
+body.quickview-open #quickview-backdrop {
+  z-index: 10019;
+}
+
+body.quickview-open #quickview-modal {
+  z-index: 10020;
+}
+
+body.quickview-open .bottom-dock {
+  display: none !important;
+}
+
+body.qv-cart-visible #floating-cart-bar {
+  bottom: 12px;
+  z-index: 10030;
 }
 
 .qv-modal-header {
@@ -216,11 +233,12 @@ body.dark-mode .qv-gallery-thumb { background: #1e293b; }
 }
 
 .qv-modal-actions {
-  position: absolute;
-  left: 0;
-  right: 0;
+  position: fixed;
+  left: 50%;
   bottom: 0;
-  z-index: 5;
+  width: min(900px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  z-index: 10021;
   display: flex;
   gap: 10px;
   padding: 12px 18px 18px;
@@ -228,6 +246,23 @@ body.dark-mode .qv-gallery-thumb { background: #1e293b; }
   background: rgba(255, 255, 255, .96);
   box-shadow: 0 -8px 24px rgba(15, 23, 42, .08);
   backdrop-filter: blur(10px);
+}
+
+.qv-modal-actions {
+  display: none;
+}
+
+body.quickview-open .qv-modal-actions {
+  display: flex;
+}
+
+body.qv-cart-visible .qv-modal-actions {
+  bottom: 76px;
+  border-radius: 12px;
+}
+
+body:not(.qv-cart-visible) .qv-modal-actions {
+  bottom: 0;
 }
 
 .qv-modal-actions button {
@@ -240,7 +275,7 @@ body.dark-mode .qv-gallery-thumb { background: #1e293b; }
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 10020;
+  z-index: 10040;
   padding: 24px;
   background: rgba(0, 0, 0, .92);
   align-items: center;
@@ -291,6 +326,16 @@ body.dark-mode .qv-gallery-thumb { background: #1e293b; }
     border-radius: 0 0 16px 16px !important;
   }
 
+  body.qv-cart-visible #quickview-modal {
+    height: calc(100dvh - 86px) !important;
+  }
+
+  body:not(.qv-cart-visible) #quickview-modal {
+    height: 100dvh !important;
+  }
+
+
+
   .qv-modal-header {
     min-height: 54px;
   }
@@ -308,7 +353,9 @@ body.dark-mode .qv-gallery-thumb { background: #1e293b; }
   }
 
   .qv-modal-actions {
+    width: 100vw;
     padding: 10px 14px 12px;
+    border-radius: 0;
   }
 
   .qv-modal-actions button {
@@ -321,7 +368,7 @@ body.dark-mode .qv-gallery-thumb { background: #1e293b; }
 }
 
 #floating-cart-bar {
-    z-index: 10010;
+    z-index: 10030;
 }
 
 #mp-toast {
